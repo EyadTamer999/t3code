@@ -10,7 +10,8 @@ run-name: iOS sideload IPA (${{ github.ref_name }})
 # can't sign those. OTA updates are off, so Expo never swaps this JS bundle for
 # the official one.
 #
-# Manual only: macOS minutes on a private repo count 10x against the allowance.
+# Manual only. Standard runners are free on this public fork; keep it public
+# or every run costs ~35 min x 10 of a private repo's macOS allowance.
 on:
   workflow_dispatch:
     inputs:
