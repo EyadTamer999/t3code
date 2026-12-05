@@ -1,0 +1,126 @@
+name: iOS sideload IPA
+run-name: iOS sideload IPA (${{ github.ref_name }})
+
+# Builds an unsigned Release IPA of apps/mobile for sideloading with
+# Sideloadly or AltStore, which re-sign it with your own Apple ID. GitHub never
+# needs Apple credentials.
+#
+# It is a Personal Team build (T3CODE_IOS_PERSONAL_TEAM=1): no widget or share
+# extension, no push and no native Sign in with Apple, because a free Apple ID
+# can't sign those. OTA updates are off, so Expo never swaps this JS bundle for
+# the official one.
+#
+# Manual only: macOS minutes on a private repo count 10x against the allowance.
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_id:
+        description: Bundle identifier (Sideloadly may rewrite it anyway)
+        required: true
+        default: com.eyadtamer.t3code
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-sideload-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    name: Build unsigned IPA
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      NODE_OPTIONS: --max-old-space-size=8192
+      APP_VARIANT: production
+      EXPO_NO_GIT_STATUS: "1"
+      T3CODE_IOS_PERSONAL_TEAM: "1"
+      T3CODE_IOS_PERSONAL_TEAM_BUNDLE_ID: ${{ inputs.bundle_id }}
+      T3CODE_MOBILE_UPDATES_ENABLED: "0"
+      # Fingerprinting only matters for OTA updates, which are off.
+      MOBILE_VERSION_POLICY: appVersion
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      # The app wants Xcode 27 (Icon Composer icon, Swift 6.4); take the newest on the image.
+      - name: Select Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | grep -E 'Xcode_[0-9.]+\.app$' | sort -V | tail -n 1)"
+          echo "Using $xcode"
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          xcodebuild -version
+          echo "- Xcode: \`$(basename "$xcode")\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Setup dependencies
+        uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --filter=@t3tools/mobile... --filter=@t3tools/scripts...
+
+      # Public T3 Connect identifiers, the same ones baked into official builds.
+      - name: Write public config
+        run: cp .env.example .env
+
+      - name: Expo prebuild
+        working-directory: apps/mobile
+        run: vp exec expo prebuild --clean --platform ios --no-install
+
+      - name: Pod install
+        working-directory: apps/mobile/ios
+        run: |
+          echo "export NODE_BINARY=$(command -v node)" > .xcode.env.local
+          pod install
+
+      - name: Archive (unsigned)
+        working-directory: apps/mobile/ios
+        run: |
+          workspace="$(ls -d *.xcworkspace | head -n 1)"
+          scheme="${workspace%.xcworkspace}"
+          echo "Workspace $workspace, scheme $scheme"
+          set -o pipefail
+          xcodebuild archive \
+            -workspace "$workspace" \
+            -scheme "$scheme" \
+            -configuration Release \
+            -destination generic/platform=iOS \
+            -archivePath "$RUNNER_TEMP/T3Code.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E '^(\*\*|error:|.*: error:|warning: .*deprecated)' || true
+          test -d "$RUNNER_TEMP/T3Code.xcarchive/Products/Applications" || {
+            echo "::error::Archive failed; last log lines:"
+            tail -n 80 "$RUNNER_TEMP/xcodebuild.log"
+            exit 1
+          }
+
+      - name: Package IPA
+        id: ipa
+        run: |
+          cd "$RUNNER_TEMP"
+          rm -rf Payload && mkdir Payload
+          cp -R T3Code.xcarchive/Products/Applications/*.app Payload/
+          version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' Payload/*.app/Info.plist)"
+          name="T3Code-${version}-$(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD)-unsigned.ipa"
+          zip -qry "$name" Payload
+          echo "path=$RUNNER_TEMP/$name" >> "$GITHUB_OUTPUT"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "- IPA: \`$name\` ($(du -h "$name" | cut -f1))" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.ipa.outputs.name }}
+          path: ${{ steps.ipa.outputs.path }}
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+          if-no-files-found: ignore

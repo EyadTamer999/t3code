@@ -37,7 +37,8 @@ import {
 } from "../../../lib/materialYouPalette";
 import { materialYouPaletteToMobileThemeVariables } from "../../../lib/materialYouTheme";
 import { getMobileThemeRuntimeVariables } from "../../../lib/mobileThemeVariables";
-import type { MobileThemeVariables } from "../../../lib/mobileTheme";
+import { customThemeColors, type CustomTheme } from "../../../lib/customThemes";
+import { createMobileThemeVariables, type MobileThemeVariables } from "../../../lib/mobileTheme";
 import {
   createMobileThemePairPatch,
   createMobileThemeSelectionPatch,
@@ -55,6 +56,10 @@ import {
 } from "../../../lib/mobileThemeRuntime";
 
 interface AppearancePreferencesContextValue {
+  readonly customTheme: CustomTheme | undefined;
+  readonly customThemes: readonly CustomTheme[];
+  readonly selectedCustomThemes: Readonly<Record<MobileThemeAppearance, CustomTheme | undefined>>;
+
   readonly appearance: ResolvedAppearance;
   readonly themeId: MobileThemeId;
   readonly themeIds: MobileThemeIds;
@@ -90,6 +95,8 @@ interface AppearancePreferencesContextValue {
   readonly setMathRenderingEnabled: (value: boolean) => void;
 }
 
+const EMPTY_CUSTOM_THEMES: readonly CustomTheme[] = [];
+
 const AppearancePreferencesContext = createContext<AppearancePreferencesContextValue | null>(null);
 
 function storedPreferencesOf<E>(result: AsyncResult.AsyncResult<Preferences, E>) {
@@ -124,8 +131,11 @@ const systemColorPalettesAtom = Atom.make((get): MaterialYouPalettes | null => {
 function resolveThemeVariablesByAppearance(
   themeIds: MobileThemeIds,
   palettes: MaterialYouPalettes | null,
+  selected: AppearancePreferencesContextValue["selectedCustomThemes"],
 ): Readonly<Record<MobileThemeAppearance, MobileThemeVariables>> {
   const resolve = (appearance: MobileThemeAppearance) => {
+    const custom = selected[appearance];
+    if (custom) return createMobileThemeVariables(customThemeColors(custom), appearance);
     const base = getMobileThemeRuntimeVariables(themeIds[appearance], appearance, Platform.OS);
     return themeIds[appearance] === "material-you" && palettes
       ? materialYouPaletteToMobileThemeVariables(palettes[appearance], appearance, base)
@@ -229,11 +239,20 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
     [resolvedThemeIds.dark, resolvedThemeIds.light],
   );
   const themeId = themeIds[themeAppearance];
-  const systemColorsActive = themeId === "material-you" && isSystemColorsAvailable;
+  const customThemes = storedPreferences?.customThemes ?? EMPTY_CUSTOM_THEMES;
+  const selectedCustomThemes = useMemo(
+    () => ({
+      light: customThemes.find((theme) => theme.id === storedPreferences?.customLightThemeId),
+      dark: customThemes.find((theme) => theme.id === storedPreferences?.customDarkThemeId),
+    }),
+    [customThemes, storedPreferences?.customLightThemeId, storedPreferences?.customDarkThemeId],
+  );
+  const customTheme = selectedCustomThemes[themeAppearance];
+  const systemColorsActive = !customTheme && themeId === "material-you" && isSystemColorsAvailable;
   const systemColorPalettes = useAtomValue(systemColorPalettesAtom);
-  const themeVariablesByAppearance = resolveThemeVariablesByAppearance(
-    themeIds,
-    systemColorPalettes,
+  const themeVariablesByAppearance = useMemo(
+    () => resolveThemeVariablesByAppearance(themeIds, systemColorPalettes, selectedCustomThemes),
+    [themeIds, systemColorPalettes, selectedCustomThemes],
   );
   const themeVariables = themeVariablesByAppearance[themeAppearance];
   const activeThemeName = getMobileUniwindThemeName(themeId, themeAppearance);
@@ -259,13 +278,18 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
     const selected = resolveMobileThemeIds(
       storedPreferencesOf(appAtomRegistry.get(mobilePreferencesAtom)) ?? {},
     );
-    updateThemePreferences(
-      createMobileThemeSelectionPatch(selected, themeAppearance, appearance, value),
-    );
+    updateThemePreferences({
+      ...createMobileThemeSelectionPatch(selected, themeAppearance, appearance, value),
+      [appearance === "dark" ? "customDarkThemeId" : "customLightThemeId"]: null,
+    });
   };
 
   const setThemeIdForBothAppearances = (value: MobileThemeId) => {
-    updateThemePreferences(createMobileThemePairPatch(value));
+    updateThemePreferences({
+      ...createMobileThemePairPatch(value),
+      customLightThemeId: null,
+      customDarkThemeId: null,
+    });
   };
 
   const setThemeMode = (value: MobileThemeMode) => {
@@ -329,6 +353,9 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
 
   const value = useMemo(
     (): AppearancePreferencesContextValue => ({
+      customThemes,
+      selectedCustomThemes,
+      customTheme,
       appearance,
       themeId,
       themeIds,
@@ -359,6 +386,9 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       setMathRenderingEnabled,
     }),
     [
+      customThemes,
+      selectedCustomThemes,
+      customTheme,
       appearance,
       themeId,
       themeIds,

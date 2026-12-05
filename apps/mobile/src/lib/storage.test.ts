@@ -101,12 +101,39 @@ vi.mock("react-native", () => ({
   },
 }));
 
+import { NORD_PALETTE } from "./customThemes";
 import { loadPreferences, savePreferencesPatch } from "../persistence/imperative";
 
 describe("mobile connection storage", () => {
   beforeEach(() => {
     mocks.clear();
     vi.clearAllMocks();
+  });
+
+  it("restores custom palettes and selections, ignoring invalid saved colors", async () => {
+    const nord = { ...NORD_PALETTE, id: "first" };
+    const another = { ...nord, name: "Snow", id: "second", background: "#FFFFFF" };
+    await savePreferencesPatch({ customThemes: [nord, another], customDarkThemeId: nord.id });
+    await savePreferencesPatch({ customLightThemeId: another.id });
+    await expect(loadPreferences()).resolves.toMatchObject({
+      customThemes: [nord, another],
+      customDarkThemeId: nord.id,
+      customLightThemeId: another.id,
+    });
+    mocks.setPreferencesJson(
+      JSON.stringify({
+        customThemes: [nord, { ...another, accent: "invalid" }],
+        customDarkThemeId: nord.id,
+        customLightThemeId: another.id,
+        lightThemeId: "ocean",
+      }),
+      1000,
+    );
+    await expect(loadPreferences()).resolves.toEqual({
+      customThemes: [nord],
+      customDarkThemeId: nord.id,
+      lightThemeId: "ocean",
+    });
   });
 
   it("persists tab order locally and retains it when another preference changes", async () => {

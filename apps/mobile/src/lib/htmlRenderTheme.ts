@@ -1,3 +1,4 @@
+import { customThemeColors, type CustomTheme } from "./customThemes";
 import { HTML_RENDER_DEFAULT_FONTS, htmlRenderTheme } from "@t3tools/shared/htmlRender";
 
 import {
@@ -14,14 +15,17 @@ export function mobileHtmlRenderTheme(input: {
   readonly themeId: MobileThemeId;
   readonly appearance: MobileThemeAppearance;
   readonly variables: MobileThemeVariables;
+  readonly customTheme?: CustomTheme | undefined;
   readonly systemColors: boolean;
   readonly platform: string;
 }) {
   const { variables: v } = input;
-  const palette = getMobileThemeColors(
-    input.themeId === "material-you" ? DEFAULT_MOBILE_THEME_ID : input.themeId,
-    input.appearance,
-  );
+  const palette = input.customTheme
+    ? customThemeColors(input.customTheme)
+    : getMobileThemeColors(
+        input.themeId === "material-you" ? DEFAULT_MOBILE_THEME_ID : input.themeId,
+        input.appearance,
+      );
   const colors = nativeColors(
     input.systemColors
       ? {

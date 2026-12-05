@@ -31,6 +31,7 @@ import type { ComposerEnterBehavior } from "../lib/composerEnterBehavior";
 import type { FollowUpBehavior } from "../lib/followUpBehavior";
 import { isMicrophoneKind, type MicrophoneEntry } from "../lib/microphonePriority";
 import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../lib/mobileTheme";
+import { isCustomTheme, type CustomTheme } from "../lib/customThemes";
 import * as MobileDatabase from "./mobile-database";
 import * as MobileSecureStorage from "./mobile-secure-storage";
 import { MobileStorageDecodeError, MobileStorageEncodeError } from "./mobile-storage";
@@ -136,6 +137,9 @@ export interface Preferences {
   readonly pullRequestActivityVisibility?: PullRequestActivityVisibility;
   readonly pullRequestMergeMethod?: PullRequestMergeMethod;
   readonly liveActivitiesEnabled?: boolean;
+  readonly customThemes?: readonly CustomTheme[];
+  readonly customLightThemeId?: string | null;
+  readonly customDarkThemeId?: string | null;
   readonly themeId?: MobileThemeId;
   readonly lightThemeId?: MobileThemeId;
   readonly darkThemeId?: MobileThemeId;
@@ -242,6 +246,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     pullRequestActivityVisibility?: PullRequestActivityVisibility;
     pullRequestMergeMethod?: PullRequestMergeMethod;
     liveActivitiesEnabled?: boolean;
+    customThemes?: readonly CustomTheme[];
+    customLightThemeId?: string | null;
+    customDarkThemeId?: string | null;
     themeId?: MobileThemeId;
     lightThemeId?: MobileThemeId;
     darkThemeId?: MobileThemeId;
@@ -320,6 +327,17 @@ function sanitizePreferences(parsed: Preferences): Preferences {
 
   if (typeof parsed.liveActivitiesEnabled === "boolean") {
     preferences.liveActivitiesEnabled = parsed.liveActivitiesEnabled;
+  }
+  if (Array.isArray(parsed.customThemes)) {
+    preferences.customThemes = parsed.customThemes.filter(isCustomTheme);
+  }
+  for (const key of ["customLightThemeId", "customDarkThemeId"] as const) {
+    if (
+      parsed[key] === null ||
+      preferences.customThemes?.some((theme) => theme.id === parsed[key])
+    ) {
+      preferences[key] = parsed[key] ?? null;
+    }
   }
   if (
     typeof parsed.themeId === "string" &&

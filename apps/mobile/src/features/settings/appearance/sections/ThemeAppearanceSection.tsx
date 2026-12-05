@@ -21,6 +21,8 @@ import type { MessageResolver } from "../../../../i18n/messages";
 import { cn } from "../../../../lib/cn";
 import { useAppearancePreferences } from "../AppearancePreferencesProvider";
 
+import { CustomThemesSection } from "./CustomThemesSection";
+
 const THEME_NAMES: Readonly<Record<string, string | Msg>> = {
   grove: msg({ context: "color theme name" })`Grove`,
   ocean: msg({ context: "color theme name" })`Ocean`,
@@ -316,6 +318,7 @@ export function ThemeAppearanceSection() {
   const m = useMessages();
   const {
     isReady,
+    selectedCustomThemes,
     setThemeIdForAppearance,
     setThemeIdForBothAppearances,
     setThemeMode,
@@ -353,8 +356,8 @@ export function ThemeAppearanceSection() {
               disabled={!isReady}
               key={theme.id}
               label={themeName(theme, m)}
-              darkSelected={theme.id === themeIds.dark}
-              lightSelected={theme.id === themeIds.light}
+              darkSelected={!selectedCustomThemes.dark && theme.id === themeIds.dark}
+              lightSelected={!selectedCustomThemes.light && theme.id === themeIds.light}
               onSelect={(appearance) => setThemeIdForAppearance(appearance, theme.id)}
               onSelectBoth={() => setThemeIdForBothAppearances(theme.id)}
               themeId={theme.id}
@@ -362,6 +365,7 @@ export function ThemeAppearanceSection() {
           ))}
         </View>
       </View>
+      <CustomThemesSection />
     </View>
   );
 }
