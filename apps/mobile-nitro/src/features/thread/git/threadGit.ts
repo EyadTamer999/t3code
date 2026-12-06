@@ -73,10 +73,12 @@ const connectedAtom = Atom.family((environmentId: EnvironmentId) =>
   ).pipe(Atom.withLabel(`nitro:thread-git:connected:${environmentId}`)),
 );
 
-// Opening a thread or reconnecting its environment refreshes the checkout's status once.
+// Opening a thread or reconnecting its environment refreshes the checkout's status once,
+// except on a quick re-open: the status stream resumes on its own.
 const statusRevalidation = createVcsStatusRevalidationAtomFamily({
   refreshStatus: vcsEnvironment.refreshStatus,
   connected: connectedAtom,
+  connectedMinIntervalMs: 60_000,
 });
 
 /** apps/mobile's selected-thread git state: the checkout, its live status and running action. */

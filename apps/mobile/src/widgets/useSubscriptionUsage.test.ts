@@ -67,6 +67,14 @@ vi.mock("@t3tools/client-runtime/state/runtime", () => ({
   },
 }));
 
+vi.mock("@t3tools/client-runtime/state/usage", () => ({
+  // Automatic refreshes share the Usage view's per-environment throttle.
+  refreshUsageLimits: (_environmentId: string, refresh: () => unknown, automatic: boolean) => {
+    expect(automatic).toBe(true);
+    return refresh();
+  },
+}));
+
 import { environmentCatalog } from "../connection/catalog";
 import { appAtomRegistry } from "../state/atom-registry";
 import { environmentPresentations } from "../state/presentation";

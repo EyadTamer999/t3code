@@ -10,9 +10,10 @@ export interface VcsStatusRevalidationTarget {
 }
 
 /**
- * One atom per checkout, so controls showing it share one cadence. Refreshes on
- * `subscribeWake` (debounced) and whenever `connected`, if given, is true on
- * mount or turns true. Listening ends with the last subscriber.
+ * One atom per checkout, sharing one cadence. Refreshes on `subscribeWake`
+ * (debounced) and when `connected` is true on mount or turns true, unless the last
+ * successful refresh was under `connectedMinIntervalMs` ago (the status stream
+ * resumes on its own). Listening ends with the last subscriber.
  */
 export function createVcsStatusRevalidationAtomFamily<R>(input: {
   readonly refreshStatus: AtomCommand<
@@ -23,8 +24,11 @@ export function createVcsStatusRevalidationAtomFamily<R>(input: {
   readonly connected?: (environmentId: EnvironmentId) => Atom.Atom<boolean>;
   readonly subscribeWake?: (wake: () => void) => () => void;
   readonly wakeDebounceMs?: number;
+  readonly connectedMinIntervalMs?: number;
   readonly onRefreshed?: (result: AtomCommandResult<R, unknown>) => void;
 }) {
+  // Outlives family members, which go when their last subscriber does.
+  const refreshedAt = new Map<string, number>();
   const family = Atom.family((target: VcsStatusRevalidationTarget) => {
     const { environmentId, cwd } = target;
     const key = `${environmentId}:${cwd}`;
@@ -36,6 +40,10 @@ export function createVcsStatusRevalidationAtomFamily<R>(input: {
         { environmentId, input: { cwd } },
         { reportFailure: false },
       );
+      if (result._tag === "Success") {
+        // @effect-diagnostics-next-line globalDate:off
+        refreshedAt.set(key, Date.now());
+      }
       input.onRefreshed?.(result);
     };
 
@@ -61,9 +69,13 @@ export function createVcsStatusRevalidationAtomFamily<R>(input: {
       get(wakeAtom);
       const connected = input.connected;
       // Rebuilds only when the connection flag flips, so each reconnect refreshes once.
-      if (connected !== undefined && get(connected(environmentId))) {
-        void refresh(get.registry);
-      }
+      if (connected === undefined || !get(connected(environmentId))) return;
+      const last = refreshedAt.get(key);
+      // @effect-diagnostics-next-line globalDate:off
+      const age = last === undefined ? undefined : Date.now() - last;
+      // A clock that went back cannot vouch for the last refresh.
+      if (age !== undefined && age >= 0 && age < (input.connectedMinIntervalMs ?? 0)) return;
+      void refresh(get.registry);
     }).pipe(Atom.withLabel(`vcs-status-revalidation:${key}`));
   });
   const idle = Atom.make<void>(undefined).pipe(Atom.withLabel("vcs-status-revalidation:idle"));

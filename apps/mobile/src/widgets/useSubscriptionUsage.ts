@@ -1,4 +1,5 @@
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { refreshUsageLimits } from "@t3tools/client-runtime/state/usage";
 import type { EnvironmentId } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { Atom } from "effect/reactivity";
@@ -38,12 +39,19 @@ const refreshableEnvironmentsAtom = Atom.make((get) =>
  * Each environment is refreshed at most once per interval.
  */
 export function installSubscriptionUsageRefresh(): () => void {
+  // Shares the Usage view's throttle, so the two never probe the same host back to back. A
+  // failed background refresh stays out of the Usage view's failure banner.
   const refresh = createWidgetRefresher((environmentId: EnvironmentId) =>
-    runAtomCommand(
-      appAtomRegistry,
-      serverEnvironment.refreshProviders,
-      { environmentId, input: { limitsOnly: true } },
-      { label: serverEnvironment.refreshProviders.label, reportFailure: false },
+    refreshUsageLimits(
+      environmentId,
+      () =>
+        runAtomCommand(
+          appAtomRegistry,
+          serverEnvironment.refreshProviders,
+          { environmentId, input: { limitsOnly: true } },
+          { label: serverEnvironment.refreshProviders.label, reportFailure: false },
+        ),
+      true,
     ),
   );
   const update = () => {

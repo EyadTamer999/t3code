@@ -48,10 +48,12 @@ function refreshFailureMessage(cause: Cause.Cause<unknown>): string {
 }
 
 // Selecting a thread or reconnecting its environment refreshes the checkout's
-// status once, shared by every sheet that shows it.
+// status once, shared by every sheet that shows it. Quick re-opens skip it: the
+// status stream resumes on reconnect, and a full refresh fetches from the remote.
 const selectedThreadStatusRevalidation = createVcsStatusRevalidationAtomFamily({
   refreshStatus: vcsEnvironment.refreshStatus,
   connected: environmentConnectedAtom,
+  connectedMinIntervalMs: 60_000,
   onRefreshed: (result) =>
     setPendingConnectionError(
       AsyncResult.isFailure(result) ? refreshFailureMessage(result.cause) : null,

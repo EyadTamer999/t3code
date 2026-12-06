@@ -1,4 +1,5 @@
 import { Connection } from "@t3tools/client-runtime/connection";
+import { reuseQueryAnswersAcrossReconnects } from "@t3tools/client-runtime/state/runtime";
 import { ShellSnapshotLoader } from "@t3tools/client-runtime/state/shell";
 import { PullRequestDiffLoader } from "@t3tools/client-runtime/state/pull-requests";
 import {
@@ -75,3 +76,6 @@ export const connectionAtomRuntime: Atom.AtomRuntime<
   registry: appAtomRegistry,
   layer: layerConnection,
 });
+
+// Glances reconnect often; expensive reads that opt in keep a just-fetched answer.
+reuseQueryAnswersAcrossReconnects(connectionAtomRuntime);

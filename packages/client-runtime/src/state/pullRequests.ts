@@ -1315,6 +1315,8 @@ export function createPullRequestEnvironmentAtoms<R, E>(
         persistence: listPersistence,
         tag: WS_METHODS.pullRequestsList,
         staleTimeMs: 30_000,
+        // Seconds of forge calls; a quick re-open keeps the list it just showed.
+        reuseAcrossReconnectMs: 30_000,
         refreshTrigger: ({ environmentId, input }) =>
           input.cursors === undefined ? refreshes({ environmentId, input: {} }) : undefined,
         ...(onAnswer.list === undefined ? {} : { onAnswer: onAnswer.list }),
