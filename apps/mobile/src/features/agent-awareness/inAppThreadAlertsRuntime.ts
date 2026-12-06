@@ -98,14 +98,19 @@ const snapshotsAtom = Atom.make((get) => {
   return next;
 }).pipe(Atom.withLabel("mobile:in-app-thread-alerts:snapshots"));
 
+/** Turned off by the user, or the OS already shows a push banner for another thread. */
+function alertsSuppressed(): boolean {
+  const preferences = appAtomRegistry.get(mobilePreferencesAtom);
+  return (
+    (AsyncResult.isSuccess(preferences) && preferences.value.inAppThreadAlertsEnabled === false) ||
+    (supportsAgentAwarenessPush() && agentAwarenessAlertsDelivered())
+  );
+}
+
 function alertsWanted(): boolean {
   const preferences = appAtomRegistry.get(mobilePreferencesAtom);
   return (
-    AppState.currentState === "active" &&
-    AsyncResult.isSuccess(preferences) &&
-    preferences.value.inAppThreadAlertsEnabled !== false &&
-    // The OS already shows a push banner for another thread while the app is open.
-    !(supportsAgentAwarenessPush() && agentAwarenessAlertsDelivered())
+    AppState.currentState === "active" && AsyncResult.isSuccess(preferences) && !alertsSuppressed()
   );
 }
 
@@ -143,16 +148,25 @@ export function installInAppThreadAlerts(): () => void {
       memory = result.memory;
       appAtomRegistry.set(
         alertQueueAtom,
-        nextInAppThreadAlertQueue(
-          appAtomRegistry.get(alertQueueAtom),
-          alertsWanted() ? result.alerts : [],
-          threads,
-          deepLinkOnScreen,
-        ),
+        // Banners queued before alerts were suppressed must not keep playing.
+        alertsSuppressed()
+          ? []
+          : nextInAppThreadAlertQueue(
+              appAtomRegistry.get(alertQueueAtom),
+              alertsWanted() ? result.alerts : [],
+              threads,
+              deepLinkOnScreen,
+            ),
       );
     },
     { immediate: true },
   );
+  // Turning in-app alerts off clears what is already queued, not just new alerts.
+  const unsubscribePreferences = appAtomRegistry.subscribe(mobilePreferencesAtom, () => {
+    if (alertsSuppressed() && appAtomRegistry.get(alertQueueAtom).length > 0) {
+      appAtomRegistry.set(alertQueueAtom, []);
+    }
+  });
   const unsubscribeScreen = appAtomRegistry.subscribe(threadOnScreenAtom, (deepLink) => {
     const queue = appAtomRegistry.get(alertQueueAtom);
     if (queue.some((alert) => alert.deepLink === deepLink)) {
@@ -183,6 +197,7 @@ export function installInAppThreadAlerts(): () => void {
     screenReaderSubscription.remove();
     unsubscribeSnapshots();
     unsubscribeScreen();
+    unsubscribePreferences();
     unsubscribeQueue();
     appAtomRegistry.set(alertQueueAtom, []);
   };
