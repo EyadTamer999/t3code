@@ -47,6 +47,7 @@ import {
   createEnvironmentSubscriptionAtomFamily,
   createRuntimeCommand,
   type QueryAnswerHandler,
+  reuseQueryAnswersAcrossReconnects,
 } from "./runtime.ts";
 
 const QUERY_ENVIRONMENT = new PrimaryConnectionTarget({
@@ -872,6 +873,51 @@ describe("environment query lifecycle", () => {
           suspendOnWaiting: true,
         }),
       ).toBe("updated");
+    }),
+  );
+
+  it.effect("reuses a fresh answer across a quick reconnect only where the runtime opts in", () =>
+    Effect.gen(function* () {
+      const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+      yield* Effect.addFinalizer(() => Effect.sync(() => now.mockRestore()));
+      let executions = 0;
+      const execute = Effect.sync(() => ++executions);
+      const harness = yield* makeEnvironmentQueryHarness(execute);
+      const registry = yield* mountEnvironmentQuery(harness.atom);
+      const reconnect = Effect.fn(function* () {
+        yield* SubscriptionRef.set(
+          harness.supervisorState,
+          queryConnectionState({ phase: "connecting", stage: "opening" }),
+        );
+        yield* Effect.yieldNow;
+        yield* SubscriptionRef.set(
+          harness.supervisorSession,
+          Option.some({ ...QUERY_RPC_SESSION }),
+        );
+        yield* Effect.yieldNow;
+        yield* SubscriptionRef.set(
+          harness.supervisorState,
+          queryConnectionState({ generation: 2 }),
+        );
+        return yield* readEnvironmentQuery(registry, harness.atom);
+      });
+      expect(yield* readEnvironmentQuery(registry, harness.atom)).toBe(1);
+
+      // Without the opt-in (web), a new session refetches.
+      expect(yield* reconnect()).toBe(2);
+
+      reuseQueryAnswersAcrossReconnects(harness.runtime, 5 * 60_000);
+      now.mockReturnValue(1_030_000);
+      expect(yield* reconnect()).toBe(2);
+      expect(executions).toBe(2);
+
+      // A manual refresh still asks the host.
+      registry.refresh(harness.atom);
+      expect(yield* readEnvironmentQuery(registry, harness.atom)).toBe(3);
+
+      // Past the query's stale time (60 s here) a reconnect refetches.
+      now.mockReturnValue(1_091_000);
+      expect(yield* reconnect()).toBe(4);
     }),
   );
 

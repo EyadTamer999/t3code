@@ -7,13 +7,22 @@ import { createVcsStatusRevalidationAtomFamily } from "./vcsStatusRevalidation.t
 
 const environmentId = EnvironmentId.make("environment-1");
 
-function setup(options: { readonly connected?: boolean; readonly wake?: boolean }) {
+function setup(options: {
+  readonly connected?: boolean;
+  readonly wake?: boolean;
+  readonly connectedMinIntervalMs?: number;
+}) {
   const connectedAtom = Atom.make(options.connected ?? false);
   const wakes = new Set<() => void>();
   const run = vi.fn(() => Effect.succeed(null));
+  const onRefreshed = vi.fn();
   const family = createVcsStatusRevalidationAtomFamily({
+    onRefreshed,
     refreshStatus: { label: "refresh-status", run },
     ...(options.connected === undefined ? {} : { connected: () => connectedAtom }),
+    ...(options.connectedMinIntervalMs === undefined
+      ? {}
+      : { connectedMinIntervalMs: options.connectedMinIntervalMs }),
     ...(options.wake
       ? {
           subscribeWake: (wake: () => void) => {
@@ -28,7 +37,7 @@ function setup(options: { readonly connected?: boolean; readonly wake?: boolean 
   const wake = () => {
     for (const listener of wakes) listener();
   };
-  return { registry, family, connectedAtom, run, wakes, wake };
+  return { registry, family, connectedAtom, run, onRefreshed, wakes, wake };
 }
 
 describe("createVcsStatusRevalidationAtomFamily", () => {
@@ -49,6 +58,31 @@ describe("createVcsStatusRevalidationAtomFamily", () => {
     expect(run).toHaveBeenCalledTimes(3);
     first();
     second();
+  });
+
+  it("skips a reconnect within the minimum interval of the last successful refresh", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const { registry, family, connectedAtom, run, onRefreshed } = setup({
+        connected: true,
+        connectedMinIntervalMs: 60_000,
+      });
+      const unmount = registry.mount(family({ environmentId, cwd: "/repo" }));
+      await vi.waitFor(() => expect(onRefreshed).toHaveBeenCalledTimes(1));
+
+      vi.advanceTimersByTime(30_000);
+      registry.set(connectedAtom, false);
+      registry.set(connectedAtom, true);
+      expect(run).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(30_000);
+      registry.set(connectedAtom, false);
+      registry.set(connectedAtom, true);
+      expect(run).toHaveBeenCalledTimes(2);
+      unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("debounces wake signals and stops listening with the last subscriber", () => {

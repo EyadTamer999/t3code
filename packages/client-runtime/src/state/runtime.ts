@@ -11,6 +11,7 @@ import {
   type EnvironmentId as EnvironmentIdType,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
+import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import type * as Exit from "effect/Exit";
@@ -756,6 +757,18 @@ export function environmentSessionGenerationAtom<R, ER>(
   return family(environmentId);
 }
 
+const reconnectReuseByRuntime = new WeakMap<object, number>();
+
+/**
+ * Lets a query on `runtime` keep its last answer across a reconnect while that answer is younger
+ * than both its `staleTimeMs` and `maxAgeMs`. Mobile re-opens in short glances, and refetching
+ * every mounted query on each new session costs seconds of host work (PR lists, discovery).
+ * A manual refresh or interval still fetches.
+ */
+export function reuseQueryAnswersAcrossReconnects(runtime: object, maxAgeMs: number): void {
+  reconnectReuseByRuntime.set(runtime, maxAgeMs);
+}
+
 export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry.EnvironmentRegistry | R, ER>,
   options: EnvironmentQueryAtomOptions<
@@ -777,6 +790,9 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
   const cacheFamily = Atom.family((key: string) => {
     const target = parseEnvironmentRpcKey<Input>(key);
     const idleTtlMs = options.idleTtlMs ?? 5 * 60_000;
+    // The reused answer gets a new result timestamp, so its age is tracked here.
+    let fetchedInSession: RpcSession.RpcSession | undefined;
+    let fetchedAt: number | undefined;
     const queryAtom = runtime
       .atom<
         A,
@@ -819,22 +835,40 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
           if (connection === null) return Effect.never;
           const [connectionState, session] = connection;
           switch (connectionState.phase) {
-            case "connected":
-              return Option.isSome(session)
-                ? runInEnvironment(
-                    target.environmentId,
-                    options
-                      .execute(
-                        target.input,
-                        emit,
-                        Option.flatMap(
-                          get.self<AsyncResult.AsyncResult<A, unknown>>(),
-                          AsyncResult.value,
-                        ),
-                      )
-                      .pipe(pendingOnceSessionReplaced(session.value)),
-                  )
-                : Effect.never;
+            case "connected": {
+              if (Option.isNone(session)) return Effect.never;
+              const current = get.self<AsyncResult.AsyncResult<A, unknown>>();
+              const previous = Option.flatMap(current, AsyncResult.value);
+              const reuseMs = Math.min(
+                options.staleTimeMs ?? 30_000,
+                reconnectReuseByRuntime.get(runtime) ?? 0,
+              );
+              const reconnected =
+                fetchedInSession !== undefined && fetchedInSession !== session.value;
+              fetchedInSession = session.value;
+              if (
+                reconnected &&
+                Option.exists(current, AsyncResult.isSuccess) &&
+                Option.isSome(previous) &&
+                fetchedAt !== undefined &&
+                // @effect-diagnostics-next-line globalDate:off
+                Date.now() - fetchedAt < reuseMs
+              ) {
+                return Effect.succeed(previous.value);
+              }
+              return runInEnvironment(
+                target.environmentId,
+                options
+                  .execute(target.input, emit, previous)
+                  .pipe(pendingOnceSessionReplaced(session.value)),
+              ).pipe(
+                Effect.tap(() =>
+                  Effect.map(Clock.currentTimeMillis, (now) => {
+                    fetchedAt = now;
+                  }),
+                ),
+              );
+            }
             case "connecting":
             case "backoff":
               // A retry can take minutes. A query with an answer keeps showing it while it

@@ -51,18 +51,15 @@ vi.mock("../state/shell", async () => {
   };
 });
 
-vi.mock("../state/server", () => ({
-  serverEnvironment: { refreshProviders: { label: "Refresh providers" } },
-}));
-
-vi.mock("@t3tools/client-runtime/state/runtime", () => ({
-  runAtomCommand: (
+vi.mock("../features/usage/usageLimitsRefresh", () => ({
+  refreshEnvironmentLimits: (
     _registry: unknown,
-    _command: unknown,
-    input: { readonly environmentId: string; readonly input?: { readonly limitsOnly?: boolean } },
+    environmentId: string,
+    options: { readonly automatic?: boolean },
   ) => {
-    expect(input.input).toEqual({ limitsOnly: true });
-    fixture.refreshed.push(input.environmentId);
+    // Automatic refreshes share the Usage view's per-environment throttle.
+    expect(options).toEqual({ automatic: true });
+    fixture.refreshed.push(environmentId);
     return Promise.resolve();
   },
 }));

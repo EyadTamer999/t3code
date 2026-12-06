@@ -1,6 +1,7 @@
 import { Connection } from "@t3tools/client-runtime/connection";
 import { layerRemoteHttpClient } from "@t3tools/client-runtime/rpc";
 import { PullRequestDiffLoader } from "@t3tools/client-runtime/state/pull-requests";
+import { reuseQueryAnswersAcrossReconnects } from "@t3tools/client-runtime/state/runtime";
 import { ShellSnapshotLoader } from "@t3tools/client-runtime/state/shell";
 import {
   BoundedThreadSnapshotLoader,
@@ -178,6 +179,8 @@ const layerConnection = Layer.mergeAll(
 );
 
 export const connectionAtomRuntime = Atom.runtime(layerConnection);
+// Glances reconnect often; a query answered within its stale time keeps that answer.
+reuseQueryAnswersAcrossReconnects(connectionAtomRuntime, 5 * 60_000);
 
 /** The relay client alone, for account queries (T3 Connect's registered servers). */
 export const relayAtomRuntime = Atom.runtime(layerHostWithRelay.pipe(Layer.orDie));
