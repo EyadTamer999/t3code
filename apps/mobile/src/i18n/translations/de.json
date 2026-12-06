@@ -13588,5 +13588,17 @@
   "3fb59c16c7df258b": "Theme erstellen",
   "c167a54bfb678882": "Theme-Name",
   "a375dcd0b23c850d": "Vorschau",
-  "2140d34f08c35b6e": "Speichern und anwenden"
+  "2140d34f08c35b6e": "Speichern und anwenden",
+  "7d3a73b523ab2ad9": "Schnellantworten",
+  "da4e7199489c134f": "Schnellantworten",
+  "ec36f3768a0057a6": [["reply"], " senden"],
+  "0e3cc36c717a848a": "Werden über dem Eingabefeld angezeigt, wenn der Agent fertig ist und das Nachrichtenfeld leer ist. Tippe auf eine, um sie zu senden.",
+  "c40522740663fe78": "Schnellantworten anzeigen",
+  "703ddef9bd193363": [["reply"], " entfernen"],
+  "921d77c3b783cd0e": "Neue Schnellantwort",
+  "a0a648e7421c5fc6": ["Bis zu ", ["count"], " Schnellantworten"],
+  "3c7a9e050188ffd2": "Schnellantwort hinzufügen",
+  "d338cc6b34c2e913": "Standardantworten wiederherstellen",
+  "0bf962cd2820e078": "Hinzufügen",
+  "afef744d9515d836": "Diese Antwort ist bereits in der Liste."
 }

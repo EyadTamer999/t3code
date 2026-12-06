@@ -13335,5 +13335,17 @@
   "3fb59c16c7df258b": "Create theme",
   "c167a54bfb678882": "Theme name",
   "a375dcd0b23c850d": "Preview",
-  "2140d34f08c35b6e": "Save and apply"
+  "2140d34f08c35b6e": "Save and apply",
+  "7d3a73b523ab2ad9": "quick replies",
+  "da4e7199489c134f": "Quick replies",
+  "ec36f3768a0057a6": ["Send ", ["reply"]],
+  "0e3cc36c717a848a": "Shown above the composer when the agent has finished and the message box is empty. Tap one to send it.",
+  "c40522740663fe78": "Show quick replies",
+  "703ddef9bd193363": ["Remove ", ["reply"]],
+  "921d77c3b783cd0e": "New quick reply",
+  "a0a648e7421c5fc6": ["Up to ", ["count"], " quick replies"],
+  "3c7a9e050188ffd2": "Add a quick reply",
+  "d338cc6b34c2e913": "Restore default replies",
+  "0bf962cd2820e078": "Add",
+  "afef744d9515d836": "That reply is already in the list."
 }

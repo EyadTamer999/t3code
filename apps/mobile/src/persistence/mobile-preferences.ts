@@ -29,6 +29,7 @@ import type { AndroidNavigationStyle } from "../lib/androidNavigationStyle";
 import type { MobileFontId, MobileMonoFontId } from "../lib/fontFamilies";
 import type { ComposerEnterBehavior } from "../lib/composerEnterBehavior";
 import type { FollowUpBehavior } from "../lib/followUpBehavior";
+import { normalizeQuickReplies } from "../lib/quickReplies";
 import { isMicrophoneKind, type MicrophoneEntry } from "../lib/microphonePriority";
 import { MOBILE_THEME_IDS, type MobileThemeId, type MobileThemeMode } from "../lib/mobileTheme";
 import { isCustomTheme, type CustomTheme } from "../lib/customThemes";
@@ -166,6 +167,10 @@ export interface Preferences {
   /** Hardware-keyboard Return behavior in the composer. */
   readonly composerEnterBehavior?: ComposerEnterBehavior;
   readonly followUpBehavior?: FollowUpBehavior;
+  /** Unset means on. */
+  readonly quickRepliesEnabled?: boolean;
+  /** Unset or null means the translated defaults; set once the user edits the list. */
+  readonly quickReplies?: ReadonlyArray<string> | null;
   /** The client `language` setting: a locale code or "system". Unset means English. */
   readonly language?: string;
   readonly microphones?: ReadonlyArray<MicrophoneEntry>;
@@ -271,6 +276,8 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     hostPressureDismissals?: HostPressureDismissals;
     composerEnterBehavior?: ComposerEnterBehavior;
     followUpBehavior?: FollowUpBehavior;
+    quickRepliesEnabled?: boolean;
+    quickReplies?: ReadonlyArray<string> | null;
     language?: string;
     microphones?: ReadonlyArray<MicrophoneEntry>;
     projectGroupingEnabled?: boolean;
@@ -424,6 +431,12 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (parsed.followUpBehavior === "queue" || parsed.followUpBehavior === "steer") {
     preferences.followUpBehavior = parsed.followUpBehavior;
+  }
+  if (typeof parsed.quickRepliesEnabled === "boolean") {
+    preferences.quickRepliesEnabled = parsed.quickRepliesEnabled;
+  }
+  if (Array.isArray(parsed.quickReplies)) {
+    preferences.quickReplies = normalizeQuickReplies(parsed.quickReplies);
   }
   if (typeof parsed.language === "string") preferences.language = parsed.language;
   if (Array.isArray(parsed.microphones)) {

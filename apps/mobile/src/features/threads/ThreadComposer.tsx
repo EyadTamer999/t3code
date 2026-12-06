@@ -108,6 +108,8 @@ import {
   type ComposerSendPresentation,
 } from "./composerSendPresentation";
 import { useSubmitAfterNativeImages } from "./useSubmitAfterNativeImages";
+import { ComposerQuickReplies, useQuickReplyPreferences } from "./ComposerQuickReplies";
+import { shouldShowQuickReplies } from "../../lib/quickReplies";
 import { ComposerCommandPopover } from "./ComposerCommandPopover";
 import { ComposerPopoverAnchor } from "./ComposerPopoverAnchor";
 import { ComposerQueuedEditAttachments } from "./ComposerQueuedEdit";
@@ -516,13 +518,34 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     props.sendBlockedReason ??
     (pendingPastedTextAttachmentCount > 0 ? gt`Attaching pasted text` : null) ??
     attachmentBlockReason;
-  const canSend =
-    (props.canOperateThread || props.connectionState !== "connected") &&
-    hasContent &&
+  const sendAllowed =
     !contextImports[composerDraftKey] &&
     !isSubmissionLocked &&
     sendBlockedReason === null &&
     !modelUnavailable;
+  const canSend =
+    (props.canOperateThread || props.connectionState !== "connected") && hasContent && sendAllowed;
+  const quickReplies = useQuickReplyPreferences();
+  const showQuickReplies = shouldShowQuickReplies({
+    ready: quickReplies.ready,
+    enabled: quickReplies.enabled,
+    replyCount: quickReplies.replies.length,
+    isDraft: props.isDraft === true,
+    hasLatestRun: props.selectedThread.latestRun !== null,
+    runActive: props.activeThreadBusy || props.canStopThread,
+    composing: hasContent || draftMessage.length > 0 || isExpanded || isVoiceInputPresented,
+    awaitingResponse:
+      props.redirectsApproval ||
+      props.selectedThread.hasPendingApprovals ||
+      props.selectedThread.hasPendingUserInput,
+    queued: props.queueCount > 0 || queuedEdit !== null || showResumeAction,
+    canSend:
+      props.canOperateThread &&
+      props.connectionState === "connected" &&
+      !operateDenied &&
+      !props.hidden &&
+      sendAllowed,
+  });
 
   // A pending sheet presentation or focus restore has no composer left to act on.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- disposes the pending settings sheet presentation and focus restore on unmount
@@ -568,7 +591,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     settingsSheetPresentation.onEditorFocusChange(false);
     onEditorFocusChange?.(false);
   };
-  const handleSend = async (followUp?: ActiveTurnComposerAction) => {
+  const handleSend = async (followUp?: ActiveTurnComposerAction, quickReply?: string) => {
     if (isSubmissionLocked || sendBlockedReason !== null) return;
     // Sending now would leave a still-converting pasted image out of the turn, so wait for it.
     if (nativeImageSubmit.deferSend(followUp)) return;
@@ -580,7 +603,9 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     const threadKey = scopedThreadKey(props.environmentId, props.selectedThread.id);
     if (inFlightThreadIdsRef.current.has(threadKey)) return;
     inFlightThreadIdsRef.current.add(threadKey);
-    await inputRef.current?.flushPendingInput();
+    // Quick replies show only while the editor is empty and unfocused, so there is no input to flush.
+    if (quickReply === undefined) await inputRef.current?.flushPendingInput();
+    else setComposerDraftText(composerDraftKey, quickReply);
     const draftAtSend = getComposerDraftSnapshot(composerDraftKey);
     const stillSendable = () => {
       const draft = getComposerDraftSnapshot(composerDraftKey);
@@ -821,6 +846,13 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
             label={gt`Model unavailable. Open model settings.`}
             tone="text"
             onPress={openSettings}
+          />
+        ) : null}
+
+        {showQuickReplies ? (
+          <ComposerQuickReplies
+            replies={quickReplies.replies}
+            onSend={(reply) => void handleSend(undefined, reply)}
           />
         ) : null}
 
