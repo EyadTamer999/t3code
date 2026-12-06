@@ -11348,6 +11348,18 @@
     }
   ],
   "da26d922c7e1895b": ["Forcer l’arrêt de ", ["name"]],
+  "8c97d7fc6e82e14d": "Depuis votre dernière visite",
+  "4652f00b33b28e82": "Ignorer le résumé",
+  "4e1c0754021afdc7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " autre fil modifié"],
+        "other": [["count"], " autres fils modifiés"]
+      }
+    ]
+  ],
   "c4664e872a13bbbb": "Filtrer les fils par environnement",
   "52df2c66071357de": "Filtrer les fils par projet",
   "e0b74d6b4e32d3af": "Réinitialiser les filtres de fils",

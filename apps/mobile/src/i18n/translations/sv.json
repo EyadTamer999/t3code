@@ -11213,6 +11213,18 @@
     }
   ],
   "da26d922c7e1895b": ["Tvångsstoppa ", ["name"]],
+  "8c97d7fc6e82e14d": "Sedan ditt senaste besök",
+  "4652f00b33b28e82": "Stäng sammanfattning",
+  "4e1c0754021afdc7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " tråd till har ändrats"],
+        "other": [["count"], " trådar till har ändrats"]
+      }
+    ]
+  ],
   "c4664e872a13bbbb": "Filtrera trådar efter miljö",
   "52df2c66071357de": "Filtrera trådar efter projekt",
   "e0b74d6b4e32d3af": "Återställ trådfilter",

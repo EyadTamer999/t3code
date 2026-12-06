@@ -11281,6 +11281,18 @@
     }
   ],
   "da26d922c7e1895b": ["Forçar parada de ", ["name"]],
+  "8c97d7fc6e82e14d": "Desde sua última visita",
+  "4652f00b33b28e82": "Dispensar resumo",
+  "4e1c0754021afdc7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": ["Mais ", ["count"], " thread mudou"],
+        "other": ["Mais ", ["count"], " threads mudaram"]
+      }
+    ]
+  ],
   "c4664e872a13bbbb": "Filtrar threads por ambiente",
   "52df2c66071357de": "Filtrar threads por projeto",
   "e0b74d6b4e32d3af": "Redefinir filtros de threads",
