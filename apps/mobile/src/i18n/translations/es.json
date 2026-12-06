@@ -13586,5 +13586,30 @@
   "3c7a9e050188ffd2": "Añadir una respuesta rápida",
   "d338cc6b34c2e913": "Restaurar respuestas predeterminadas",
   "0bf962cd2820e078": "Añadir",
-  "afef744d9515d836": "Esa respuesta ya está en la lista."
+  "afef744d9515d836": "Esa respuesta ya está en la lista.",
+  "0a70448b0a276a2d": ["Terminado: ", ["title"]],
+  "ed67efb7cc0af069": ["Falló: ", ["title"]],
+  "3e939c0ebbcb481a": ["Necesita tu respuesta: ", ["title"]],
+  "81c0aa77d62a94b2": ["Necesita aprobación: ", ["title"]],
+  "e5a2c30f2ec3fc56": "Abrir",
+  "b82b421c9d4bb5df": "No disponible en esta compilación",
+  "68b25724b0e3620c": [
+    "Esta compilación está firmada con un equipo de desarrollador personal de Apple, y Apple no permite que esas compilaciones reciban notificaciones push ni Live Activities. Instala ",
+    ["product"],
+    " desde la App Store o TestFlight para recibirlas."
+  ],
+  "1c9ca22509643d88": [
+    "Esta compilación de la app no puede mostrar notificaciones de agentes. Actualiza ",
+    ["product"],
+    " desde Google Play para recibirlas."
+  ],
+  "d7ebd92a2ce15eb0": [
+    "Las notificaciones y las Live Activities se entregan a través de ",
+    ["product"],
+    ". Inicia sesión para recibirlas cuando la app esté cerrada."
+  ],
+  "aed49627e0af014a": "Mientras la app está abierta",
+  "cf7cbe87e69a5861": "Muestra un banner cuando un hilo que no estás viendo termina, falla o necesita tu respuesta, incluso en compilaciones y dispositivos sin notificaciones push. Si las notificaciones del dispositivo están activadas, aparecen esas en su lugar.",
+  "743fde462e9d0fc3": "Alertas en la app",
+  "e9cd29f43c97c48e": "banner"
 }

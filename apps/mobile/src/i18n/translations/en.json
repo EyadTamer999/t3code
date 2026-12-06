@@ -13371,5 +13371,30 @@
   "3c7a9e050188ffd2": "Add a quick reply",
   "d338cc6b34c2e913": "Restore default replies",
   "0bf962cd2820e078": "Add",
-  "afef744d9515d836": "That reply is already in the list."
+  "afef744d9515d836": "That reply is already in the list.",
+  "0a70448b0a276a2d": ["Finished: ", ["title"]],
+  "ed67efb7cc0af069": ["Failed: ", ["title"]],
+  "3e939c0ebbcb481a": ["Needs your input: ", ["title"]],
+  "81c0aa77d62a94b2": ["Needs approval: ", ["title"]],
+  "e5a2c30f2ec3fc56": "Open",
+  "b82b421c9d4bb5df": "Unavailable in this build",
+  "68b25724b0e3620c": [
+    "This build is signed with a personal Apple developer team, and Apple doesn't let those builds receive push notifications or Live Activities. Install ",
+    ["product"],
+    " from the App Store or TestFlight to get them."
+  ],
+  "1c9ca22509643d88": [
+    "This app build can't show agent notifications. Update ",
+    ["product"],
+    " from Google Play to get them."
+  ],
+  "d7ebd92a2ce15eb0": [
+    "Notifications and Live Activities are delivered through ",
+    ["product"],
+    ". Sign in to get them when the app is closed."
+  ],
+  "aed49627e0af014a": "While the app is open",
+  "cf7cbe87e69a5861": "Shows a banner when a thread you aren't viewing finishes, fails, or needs your input, even on builds and devices without push notifications. When device notifications are on, those appear instead.",
+  "743fde462e9d0fc3": "In-App Alerts",
+  "e9cd29f43c97c48e": "banner"
 }

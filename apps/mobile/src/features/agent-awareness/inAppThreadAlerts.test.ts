@@ -8,7 +8,8 @@ import {
   type InAppThreadAlertSnapshot,
   inAppThreadAlertSnapshot,
   nextInAppThreadAlerts,
-  pickInAppThreadAlert,
+  type InAppThreadAlert,
+  nextInAppThreadAlertQueue,
 } from "./inAppThreadAlerts";
 
 const environmentId = EnvironmentId.make("env");
@@ -17,8 +18,9 @@ function snapshot(
   name: string,
   phase: InAppThreadAlertSnapshot["phase"],
   requestId: string | null = null,
+  live = true,
 ): InAppThreadAlertSnapshot {
-  return { deepLink: `/threads/env/${name}`, title: name, phase, requestId };
+  return { deepLink: `/threads/env/${name}`, title: name, phase, requestId, live };
 }
 
 function step(
@@ -86,6 +88,16 @@ describe("nextInAppThreadAlerts", () => {
     ).toEqual(["waiting_for_approval"]);
   });
 
+  it("takes no baseline from cached rows, so a run that ended while closed stays quiet", () => {
+    const cached = step(new Map(), [snapshot("a", "running", null, false)]);
+    expect(cached.alerts).toEqual([]);
+    // The live shell shows the run finished while the app was closed: the first live sighting.
+    const live = step(cached.memory, [snapshot("a", "completed")]);
+    expect(live.alerts).toEqual([]);
+    const reconnecting = step(live.memory, [snapshot("a", "completed", null, false)]);
+    expect(step(reconnecting.memory, [snapshot("a", "failed")]).alerts).toEqual([]);
+  });
+
   it("forgets threads that leave, so a reconnect is a silent baseline", () => {
     const first = step(new Map(), [snapshot("a", "running")]);
     const disconnected = step(first.memory, []);
@@ -93,15 +105,55 @@ describe("nextInAppThreadAlerts", () => {
   });
 });
 
-describe("pickInAppThreadAlert", () => {
-  it("prefers a thread waiting on the user over a finished one", () => {
-    const picked = pickInAppThreadAlert([
-      { deepLink: "/a", title: "a", kind: "completed" },
-      { deepLink: "/b", title: "b", kind: "failed" },
-      { deepLink: "/c", title: "c", kind: "waiting_for_input" },
-    ]);
-    expect(picked?.title).toBe("c");
-    expect(pickInAppThreadAlert([])).toBeNull();
+describe("nextInAppThreadAlertQueue", () => {
+  const alert = (name: string, kind: InAppThreadAlert["kind"]): InAppThreadAlert => ({
+    deepLink: `/threads/env/${name}`,
+    title: name,
+    kind,
+  });
+  const titles = (queue: ReadonlyArray<InAppThreadAlert>) => queue.map((queued) => queued.title);
+
+  it("keeps a waiting thread showing when another finishes, and shows the finish after", () => {
+    const approval = alert("a", "waiting_for_approval");
+    const shown = nextInAppThreadAlertQueue(
+      [],
+      [approval],
+      [snapshot("a", "waiting_for_approval")],
+      null,
+    );
+    const later = nextInAppThreadAlertQueue(
+      shown,
+      [alert("b", "completed")],
+      [snapshot("a", "waiting_for_approval"), snapshot("b", "completed")],
+      null,
+    );
+    expect(titles(later)).toEqual(["a", "b"]);
+    expect(later[0]).toBe(approval);
+  });
+
+  it("puts a waiting thread ahead of a finished one already showing", () => {
+    const queue = nextInAppThreadAlertQueue(
+      [alert("b", "completed")],
+      [alert("a", "waiting_for_input")],
+      [snapshot("a", "waiting_for_input"), snapshot("b", "completed")],
+      null,
+    );
+    expect(titles(queue)).toEqual(["a", "b"]);
+  });
+
+  it("keeps only a thread's latest alert and drops ones whose thread moved on", () => {
+    const queue = nextInAppThreadAlertQueue(
+      [alert("a", "waiting_for_approval"), alert("b", "completed"), alert("c", "failed")],
+      [alert("a", "completed")],
+      [snapshot("a", "completed"), snapshot("b", "running"), snapshot("c", "failed")],
+      "/threads/env/c",
+    );
+    expect(queue.map((queued) => [queued.title, queued.kind])).toEqual([["a", "completed"]]);
+  });
+
+  it("returns the same queue when nothing changed", () => {
+    const queue = [alert("a", "failed")];
+    expect(nextInAppThreadAlertQueue(queue, [], [snapshot("a", "failed")], null)).toBe(queue);
   });
 });
 
@@ -121,6 +173,7 @@ describe("inAppThreadAlertSnapshot", () => {
         },
       }),
       null,
+      true,
     );
     expect(waiting).toMatchObject({
       deepLink: "/threads/env/thread-1",
@@ -128,7 +181,12 @@ describe("inAppThreadAlertSnapshot", () => {
       requestId: "question",
     });
     expect(
-      inAppThreadAlertSnapshot(environmentId, makeRawThreadShell({ id, status: "failed" }), null),
+      inAppThreadAlertSnapshot(
+        environmentId,
+        makeRawThreadShell({ id, status: "failed" }),
+        null,
+        true,
+      ),
     ).toMatchObject({ phase: "failed", requestId: null });
   });
 
@@ -138,6 +196,7 @@ describe("inAppThreadAlertSnapshot", () => {
         environmentId,
         makeRawThreadShell({ id, status: "running" }),
         "approval",
+        true,
       ),
     ).toMatchObject({ phase: "waiting_for_approval", requestId: "subagent:approval" });
   });
@@ -148,6 +207,7 @@ describe("inAppThreadAlertSnapshot", () => {
         environmentId,
         makeRawThreadShell({ id, status: "completed", latestRunStopRequested: true }),
         null,
+        true,
       ).phase,
     ).toBeNull();
     expect(
@@ -155,6 +215,7 @@ describe("inAppThreadAlertSnapshot", () => {
         environmentId,
         makeRawThreadShell({ id, status: "completed", settledOverride: "settled" }),
         null,
+        true,
       ).phase,
     ).toBeNull();
   });

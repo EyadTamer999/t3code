@@ -19,6 +19,11 @@ export interface InAppThreadAlertSnapshot {
   readonly phase: AgentAwarenessPhase | null;
   /** So a second question, asked after the first was answered, alerts again. */
   readonly requestId: string | null;
+  /**
+   * Whether the environment's shell is live. Cached or synchronizing rows can be from before
+   * the app was closed, so they never set the baseline the live rows are compared with.
+   */
+  readonly live: boolean;
 }
 
 export interface InAppThreadAlert {
@@ -49,6 +54,7 @@ export function inAppThreadAlertSnapshot(
   environmentId: EnvironmentId,
   thread: OrchestrationV2ThreadShell,
   subagentRequest: PendingSubagentRequest | null,
+  live: boolean,
 ): InAppThreadAlertSnapshot {
   const awareness = projectThreadAwarenessV2({
     environmentId,
@@ -69,15 +75,18 @@ export function inAppThreadAlertSnapshot(
     deepLink: `/threads/${encodeURIComponent(environmentId)}/${encodeURIComponent(thread.id)}`,
     title: thread.title,
     phase,
+    // The parent's shell knows a subagent's request only by kind, so a child's next request of
+    // the same kind, with no change in between, does not alert again.
     requestId: waiting
       ? (thread.pendingRuntimeRequest?.id ?? `subagent:${subagentRequest ?? ""}`)
       : null,
+    live,
   };
 }
 
 /**
- * Only threads of connected environments are passed in. A thread's first sighting is a silent
- * baseline, so opening the app or reconnecting never replays what already happened, and the
+ * A thread's first live sighting is a silent baseline, so opening the app or reconnecting never
+ * replays what already happened. Threads that are not live are forgotten until they are, and the
  * thread on screen only updates its baseline.
  */
 export function nextInAppThreadAlerts(
@@ -88,6 +97,7 @@ export function nextInAppThreadAlerts(
   const memory = new Map<string, MemoryEntry>();
   const alerts: InAppThreadAlert[] = [];
   for (const thread of threads) {
+    if (!thread.live) continue;
     const before = previous.get(thread.deepLink);
     memory.set(thread.deepLink, { phase: thread.phase, requestId: thread.requestId });
     const kind = alertKind(thread.phase);
@@ -98,15 +108,32 @@ export function nextInAppThreadAlerts(
   return { memory, alerts };
 }
 
-/** One banner at a time: a thread waiting on the user outranks one that finished. */
-export function pickInAppThreadAlert(
+/**
+ * The banners waiting to be shown, the first one on screen. Each thread keeps only its latest
+ * alert, a thread waiting on the user goes ahead of one that finished without displacing an
+ * equal one already showing, and an alert leaves once its thread moves on or comes on screen.
+ */
+export function nextInAppThreadAlertQueue(
+  queue: ReadonlyArray<InAppThreadAlert>,
   alerts: ReadonlyArray<InAppThreadAlert>,
-): InAppThreadAlert | null {
-  let picked: InAppThreadAlert | null = null;
-  for (const alert of alerts) {
-    if (picked === null || ALERT_PRIORITY[alert.kind] > ALERT_PRIORITY[picked.kind]) {
-      picked = alert;
-    }
-  }
-  return picked;
+  threads: ReadonlyArray<InAppThreadAlertSnapshot>,
+  deepLinkOnScreen: string | null,
+): ReadonlyArray<InAppThreadAlert> {
+  const phases = new Map(threads.map((thread) => [thread.deepLink, thread.phase] as const));
+  const replaced = new Set(alerts.map((alert) => alert.deepLink));
+  const kept = queue.filter(
+    (alert) =>
+      !replaced.has(alert.deepLink) &&
+      alert.deepLink !== deepLinkOnScreen &&
+      phases.get(alert.deepLink) === alert.kind,
+  );
+  const next = [...kept, ...alerts]
+    .map((alert, index) => ({ alert, index }))
+    .sort(
+      (a, b) => ALERT_PRIORITY[b.alert.kind] - ALERT_PRIORITY[a.alert.kind] || a.index - b.index,
+    )
+    .map(({ alert }) => alert);
+  return next.length === queue.length && next.every((alert, index) => alert === queue[index])
+    ? queue
+    : next;
 }

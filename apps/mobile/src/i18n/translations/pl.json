@@ -14641,5 +14641,30 @@
   "3c7a9e050188ffd2": "Dodaj szybką odpowiedź",
   "d338cc6b34c2e913": "Przywróć domyślne odpowiedzi",
   "0bf962cd2820e078": "Dodaj",
-  "afef744d9515d836": "Ta odpowiedź jest już na liście."
+  "afef744d9515d836": "Ta odpowiedź jest już na liście.",
+  "0a70448b0a276a2d": ["Ukończono: ", ["title"]],
+  "ed67efb7cc0af069": ["Niepowodzenie: ", ["title"]],
+  "3e939c0ebbcb481a": ["Czeka na Twoją odpowiedź: ", ["title"]],
+  "81c0aa77d62a94b2": ["Czeka na zatwierdzenie: ", ["title"]],
+  "e5a2c30f2ec3fc56": "Otwórz",
+  "b82b421c9d4bb5df": "Niedostępne w tej wersji",
+  "68b25724b0e3620c": [
+    "Ta wersja jest podpisana osobistym zespołem deweloperskim Apple, a Apple nie pozwala takim wersjom odbierać powiadomień push ani aktywności na żywo. Zainstaluj ",
+    ["product"],
+    " z App Store lub TestFlight, aby je otrzymywać."
+  ],
+  "1c9ca22509643d88": [
+    "Ta wersja aplikacji nie może wyświetlać powiadomień agentów. Zaktualizuj ",
+    ["product"],
+    " w Google Play, aby je otrzymywać."
+  ],
+  "d7ebd92a2ce15eb0": [
+    "Powiadomienia i aktywności na żywo są dostarczane przez ",
+    ["product"],
+    ". Zaloguj się, aby otrzymywać je, gdy aplikacja jest zamknięta."
+  ],
+  "aed49627e0af014a": "Gdy aplikacja jest otwarta",
+  "cf7cbe87e69a5861": "Pokazuje baner, gdy wątek, którego nie oglądasz, zakończy się, nie powiedzie lub będzie czekać na Twoją odpowiedź, także w wersjach i na urządzeniach bez powiadomień push. Gdy powiadomienia urządzenia są włączone, zamiast tego pojawiają się one.",
+  "743fde462e9d0fc3": "Alerty w aplikacji",
+  "e9cd29f43c97c48e": "baner"
 }

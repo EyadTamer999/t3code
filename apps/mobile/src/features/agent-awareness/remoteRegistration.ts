@@ -104,6 +104,8 @@ let widgetSnapshotReads = 0;
 let androidDeviceReplayedAt: number | null = null;
 let lastNativePushToken: string | null = null;
 let registeredWithPushToken = false;
+// Android keeps its push token with notifications denied or the alert channel muted.
+let registeredWithAlertsShown = false;
 let nativePushTokenRotations = 0;
 let pushTokenSubscription: { remove: () => void } | null = null;
 let appStateSubscription: { remove: () => void } | null = null;
@@ -134,6 +136,11 @@ export function getAgentAwarenessRegistrationStatus(): AgentAwarenessRegistratio
 // the relay can deliver notifications.
 export function agentAwarenessNotificationsReady(): boolean {
   return registrationStatus === "registered" && registeredWithPushToken;
+}
+
+/** Whether the OS will present this device's agent alerts, not just receive them. */
+export function agentAwarenessAlertsDelivered(): boolean {
+  return agentAwarenessNotificationsReady() && registeredWithAlertsShown;
 }
 
 export function subscribeAgentAwarenessRegistrationStatus(listener: () => void): () => void {
@@ -436,6 +443,7 @@ const registerDeviceWithRelay = Effect.fn("remoteRegistration.registerDeviceWith
     persisted.signature === signature &&
     !needsAndroidReplay
   ) {
+    registeredWithAlertsShown = body.preferences.notificationsEnabled;
     setRegistrationStatus("registered", Boolean(payload.pushToken));
     return;
   }
@@ -452,6 +460,7 @@ const registerDeviceWithRelay = Effect.fn("remoteRegistration.registerDeviceWith
     return;
   }
   if (body.platform === "android") androidDeviceReplayedAt = yield* Clock.currentTimeMillis;
+  registeredWithAlertsShown = body.preferences.notificationsEnabled;
   setRegistrationStatus("registered", Boolean(payload.pushToken));
   yield* storage.saveAgentAwarenessRegistrationRecord({ identity, signature }).pipe(
     Effect.catch((error) =>

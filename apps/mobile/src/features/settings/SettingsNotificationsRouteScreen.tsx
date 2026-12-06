@@ -558,11 +558,11 @@ function ConfiguredSettingsNotificationsRouteScreen() {
           title={gt`Agent activity`}
           footer={
             pushUnavailableReason === "personal-team-build"
-              ? gt`This build is signed with a personal Apple developer team, and Apple doesn't let those builds receive push notifications or Live Activities. Install ${{ product: "T3 Code" }} from the App Store or TestFlight to get them. In-app alerts still work while the app is open.`
+              ? gt`This build is signed with a personal Apple developer team, and Apple doesn't let those builds receive push notifications or Live Activities. Install ${{ product: "T3 Code" }} from the App Store or TestFlight to get them.`
               : pushUnavailableReason === "outdated-build"
-                ? gt`This app build can't show agent notifications. Update ${{ product: "T3 Code" }} from Google Play to get them. In-app alerts still work while the app is open.`
+                ? gt`This app build can't show agent notifications. Update ${{ product: "T3 Code" }} from Google Play to get them.`
                 : isLoaded && !isSignedIn && agentAwarenessPushAvailable
-                  ? gt`Notifications and Live Activities are delivered through ${{ product: "T3 Connect" }}. Sign in to get them when the app is closed. In-app alerts still work while the app is open.`
+                  ? gt`Notifications and Live Activities are delivered through ${{ product: "T3 Connect" }}. Sign in to get them when the app is closed.`
                   : undefined
           }
         >
@@ -647,7 +647,7 @@ function InAppAlertsSection() {
   return (
     <SettingsSection
       title={gt`While the app is open`}
-      footer={gt`Shows a banner when a thread you aren't viewing finishes, fails, or needs your input. When device notifications are on, those appear instead.`}
+      footer={gt`Shows a banner when a thread you aren't viewing finishes, fails, or needs your input, even on builds and devices without push notifications. When device notifications are on, those appear instead.`}
     >
       <SettingsSwitchRow
         icon="text.bubble"

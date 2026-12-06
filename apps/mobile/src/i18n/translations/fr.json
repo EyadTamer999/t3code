@@ -13631,5 +13631,30 @@
   "3c7a9e050188ffd2": "Ajouter une réponse rapide",
   "d338cc6b34c2e913": "Rétablir les réponses par défaut",
   "0bf962cd2820e078": "Ajouter",
-  "afef744d9515d836": "Cette réponse figure déjà dans la liste."
+  "afef744d9515d836": "Cette réponse figure déjà dans la liste.",
+  "0a70448b0a276a2d": ["Terminé : ", ["title"]],
+  "ed67efb7cc0af069": ["Échec : ", ["title"]],
+  "3e939c0ebbcb481a": ["Attend votre réponse : ", ["title"]],
+  "81c0aa77d62a94b2": ["Attend une approbation : ", ["title"]],
+  "e5a2c30f2ec3fc56": "Ouvrir",
+  "b82b421c9d4bb5df": "Indisponible dans cette version",
+  "68b25724b0e3620c": [
+    "Cette version est signée avec une équipe de développeur Apple personnelle, et Apple n'autorise pas ces versions à recevoir des notifications push ni des Live Activities. Installez ",
+    ["product"],
+    " depuis l'App Store ou TestFlight pour les recevoir."
+  ],
+  "1c9ca22509643d88": [
+    "Cette version de l'app ne peut pas afficher les notifications des agents. Mettez à jour ",
+    ["product"],
+    " depuis Google Play pour les recevoir."
+  ],
+  "d7ebd92a2ce15eb0": [
+    "Les notifications et les Live Activities sont distribuées via ",
+    ["product"],
+    ". Connectez-vous pour les recevoir quand l'app est fermée."
+  ],
+  "aed49627e0af014a": "Quand l'app est ouverte",
+  "cf7cbe87e69a5861": "Affiche une bannière quand un fil que vous ne consultez pas se termine, échoue ou attend votre réponse, même sur les versions et appareils sans notifications push. Quand les notifications de l'appareil sont activées, ce sont elles qui s'affichent.",
+  "743fde462e9d0fc3": "Alertes dans l'app",
+  "e9cd29f43c97c48e": "bannière"
 }
