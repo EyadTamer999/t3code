@@ -278,9 +278,11 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
     const selected = resolveMobileThemeIds(
       storedPreferencesOf(appAtomRegistry.get(mobilePreferencesAtom)) ?? {},
     );
+    // A plain identifier key: the React Compiler can't lower a conditional computed key.
+    const customThemeKey = appearance === "dark" ? "customDarkThemeId" : "customLightThemeId";
     updateThemePreferences({
       ...createMobileThemeSelectionPatch(selected, themeAppearance, appearance, value),
-      [appearance === "dark" ? "customDarkThemeId" : "customLightThemeId"]: null,
+      [customThemeKey]: null,
     });
   };
 
