@@ -13296,6 +13296,30 @@
   "3a850760ba5ca0fb": "Brak wyników.",
   "eb14f029220a1981": "Odrzuć błąd",
   "faa445c38ffaeb3f": "Odrzuć powiadomienie o feedbacku",
+  "bb71f549272f4513": "Nie można odłożyć załączników",
+  "77f7d5c4a6264eae": "Usuń załączniki, aby odłożyć tekst tego promptu.",
+  "16c67cd53aaeefc0": "Schowek promptów jest pełny",
+  "ad776d126e5af61c": "Nie udało się odłożyć promptu",
+  "79bd65f0f11c0836": "Usuń odłożony prompt, aby zrobić miejsce.",
+  "a88895c8e2aee6bb": "Twój prompt nadal jest w edytorze.",
+  "de70989167b24656": "Nie udało się usunąć odłożonego promptu",
+  "963b2d5c1e45350d": "Odłóż prompt",
+  "3c51ba8c9b444cd9": "Odłożone prompty",
+  "2d6acf8af94cc3b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " prompt"],
+        "few": [["count"], " prompty"],
+        "many": [["count"], " promptów"],
+        "other": [["count"], " promptu"]
+      }
+    ]
+  ],
+  "338c38142ab1bcf1": "Przywrócenie dodaje prompt do tego edytora.",
+  "8fcbb4ede44956b3": ["Przywróć odłożony prompt: ", ["snippet"]],
+  "2835d616ab00b6b4": "Usuń odłożony prompt",
   "916d94493a523a44": "Anuluj edytowanie wiadomości w kolejce",
   "b2ec7dff2dde1179": "Edytowanie wiadomości w kolejce",
   "3cf5edff32d8b019": "Odrzuć limity użycia",

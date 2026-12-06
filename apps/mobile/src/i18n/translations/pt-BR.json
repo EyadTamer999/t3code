@@ -12275,6 +12275,28 @@
   "3a850760ba5ca0fb": "Nenhum resultado.",
   "eb14f029220a1981": "Dispensar erro",
   "faa445c38ffaeb3f": "Dispensar aviso de feedback",
+  "bb71f549272f4513": "Anexos não podem ser guardados",
+  "77f7d5c4a6264eae": "Remova os anexos para guardar o texto deste prompt.",
+  "16c67cd53aaeefc0": "Os prompts guardados estão cheios",
+  "ad776d126e5af61c": "Não foi possível guardar o prompt",
+  "79bd65f0f11c0836": "Exclua um prompt guardado para liberar espaço.",
+  "a88895c8e2aee6bb": "Seu prompt ainda está no editor.",
+  "de70989167b24656": "Não foi possível excluir o prompt guardado",
+  "963b2d5c1e45350d": "Guardar prompt",
+  "3c51ba8c9b444cd9": "Prompts guardados",
+  "2d6acf8af94cc3b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " prompt"],
+        "other": [["count"], " prompts"]
+      }
+    ]
+  ],
+  "338c38142ab1bcf1": "Restaurar adiciona o prompt a este editor.",
+  "8fcbb4ede44956b3": ["Restaurar prompt guardado: ", ["snippet"]],
+  "2835d616ab00b6b4": "Excluir prompt guardado",
   "916d94493a523a44": "Cancelar a edição da mensagem na fila",
   "b2ec7dff2dde1179": "Editando mensagem da fila",
   "3cf5edff32d8b019": "Dispensar limites de uso",

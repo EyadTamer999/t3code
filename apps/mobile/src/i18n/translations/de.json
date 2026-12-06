@@ -12317,6 +12317,28 @@
   "3a850760ba5ca0fb": "Keine Ergebnisse.",
   "eb14f029220a1981": "Fehler schließen",
   "faa445c38ffaeb3f": "Feedback-Hinweis schließen",
+  "bb71f549272f4513": "Anhänge können nicht zwischengespeichert werden",
+  "77f7d5c4a6264eae": "Entferne die Anhänge, um den Text dieses Prompts zwischenzuspeichern.",
+  "16c67cd53aaeefc0": "Prompt-Ablage ist voll",
+  "ad776d126e5af61c": "Prompt konnte nicht abgelegt werden",
+  "79bd65f0f11c0836": "Lösche einen abgelegten Prompt, um Platz zu schaffen.",
+  "a88895c8e2aee6bb": "Dein Prompt ist noch im Eingabefeld.",
+  "de70989167b24656": "Abgelegter Prompt konnte nicht gelöscht werden",
+  "963b2d5c1e45350d": "Prompt ablegen",
+  "3c51ba8c9b444cd9": "Abgelegte Prompts",
+  "2d6acf8af94cc3b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " Prompt"],
+        "other": [["count"], " Prompts"]
+      }
+    ]
+  ],
+  "338c38142ab1bcf1": "Beim Wiederherstellen wird der Prompt diesem Eingabefeld hinzugefügt.",
+  "8fcbb4ede44956b3": ["Abgelegten Prompt wiederherstellen: ", ["snippet"]],
+  "2835d616ab00b6b4": "Abgelegten Prompt löschen",
   "916d94493a523a44": "Bearbeiten der eingereihten Nachricht abbrechen",
   "b2ec7dff2dde1179": "Eingereihte Nachricht wird bearbeitet",
   "3cf5edff32d8b019": "Nutzungslimits ausblenden",

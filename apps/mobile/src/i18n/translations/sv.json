@@ -12192,6 +12192,28 @@
   "3a850760ba5ca0fb": "Inga resultat.",
   "eb14f029220a1981": "Stäng fel",
   "faa445c38ffaeb3f": "Stäng feedbackmeddelandet",
+  "bb71f549272f4513": "Bilagor kan inte läggas undan",
+  "77f7d5c4a6264eae": "Ta bort bilagorna för att lägga undan den här promptens text.",
+  "16c67cd53aaeefc0": "Undanlagda prompter är fulla",
+  "ad776d126e5af61c": "Det gick inte att lägga undan prompten",
+  "79bd65f0f11c0836": "Ta bort en undanlagd prompt för att frigöra plats.",
+  "a88895c8e2aee6bb": "Din prompt finns kvar i redigeraren.",
+  "de70989167b24656": "Det gick inte att ta bort den undanlagda prompten",
+  "963b2d5c1e45350d": "Lägg undan prompt",
+  "3c51ba8c9b444cd9": "Undanlagda prompter",
+  "2d6acf8af94cc3b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " prompt"],
+        "other": [["count"], " prompter"]
+      }
+    ]
+  ],
+  "338c38142ab1bcf1": "Vid återställning läggs prompten till i den här redigeraren.",
+  "8fcbb4ede44956b3": ["Återställ undanlagd prompt: ", ["snippet"]],
+  "2835d616ab00b6b4": "Ta bort undanlagd prompt",
   "916d94493a523a44": "Avbryt redigering av köat meddelande",
   "b2ec7dff2dde1179": "Redigerar köat meddelande",
   "3cf5edff32d8b019": "Stäng användningsgränser",

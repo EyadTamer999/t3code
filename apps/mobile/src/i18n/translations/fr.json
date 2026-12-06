@@ -12342,6 +12342,28 @@
   "3a850760ba5ca0fb": "Aucun résultat.",
   "eb14f029220a1981": "Ignorer l’erreur",
   "faa445c38ffaeb3f": "Ignorer l’avis de commentaires",
+  "bb71f549272f4513": "Les pièces jointes ne peuvent pas être mises de côté",
+  "77f7d5c4a6264eae": "Retirez les pièces jointes pour mettre de côté le texte de ce prompt.",
+  "16c67cd53aaeefc0": "Les prompts mis de côté sont pleins",
+  "ad776d126e5af61c": "Impossible de mettre le prompt de côté",
+  "79bd65f0f11c0836": "Supprimez un prompt mis de côté pour faire de la place.",
+  "a88895c8e2aee6bb": "Votre prompt est toujours dans l'éditeur.",
+  "de70989167b24656": "Impossible de supprimer le prompt mis de côté",
+  "963b2d5c1e45350d": "Mettre le prompt de côté",
+  "3c51ba8c9b444cd9": "Prompts mis de côté",
+  "2d6acf8af94cc3b6": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " prompt"],
+        "other": [["count"], " prompts"]
+      }
+    ]
+  ],
+  "338c38142ab1bcf1": "La restauration ajoute le prompt à cet éditeur.",
+  "8fcbb4ede44956b3": ["Restaurer le prompt mis de côté : ", ["snippet"]],
+  "2835d616ab00b6b4": "Supprimer le prompt mis de côté",
   "916d94493a523a44": "Annuler la modification du message en file d’attente",
   "b2ec7dff2dde1179": "Modification d’un message en file d’attente",
   "3cf5edff32d8b019": "Masquer les limites d’utilisation",

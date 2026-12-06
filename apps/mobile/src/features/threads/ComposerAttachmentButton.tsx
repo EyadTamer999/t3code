@@ -17,10 +17,15 @@ export function ComposerAttachmentButton(props: {
   readonly supportsFiles: boolean;
   readonly onPickMedia: () => Promise<void>;
   readonly onPickFiles: () => Promise<void>;
+  /** Appended after the attachment actions, such as the prompt stash. */
+  readonly extraActions?: ReadonlyArray<MenuAction>;
+  readonly onPressExtraAction?: (id: string) => void;
 }) {
   const gt = useGT();
   const m = useMessages();
   const { scale } = useAndroidControlSizing();
+  const extraActions = props.extraActions ?? [];
+  const showsMenu = !props.disabled && (props.supportsFiles || extraActions.length > 0);
   const button = (
     <Pressable
       accessibilityLabel={gt`Add attachment`}
@@ -28,7 +33,7 @@ export function ComposerAttachmentButton(props: {
       accessibilityState={{ disabled: props.disabled }}
       className="size-[44px] shrink-0 items-center justify-center rounded-full active:opacity-70 disabled:opacity-50"
       disabled={props.disabled}
-      onPress={props.supportsFiles ? undefined : () => void props.onPickMedia()}
+      onPress={showsMenu ? undefined : () => void props.onPickMedia()}
     >
       <SymbolView
         name="plus"
@@ -40,21 +45,29 @@ export function ComposerAttachmentButton(props: {
     </Pressable>
   );
 
-  if (props.disabled || !props.supportsFiles) {
+  if (!showsMenu) {
     return button;
   }
+  const attachmentActions = props.supportsFiles
+    ? ATTACHMENT_MENU_ACTIONS
+    : ATTACHMENT_MENU_ACTIONS.filter((action) => action.id === "photos");
 
   return (
     <Menu
       accessible
       accessibilityLabel={gt`Add attachment`}
       accessibilityRole="button"
-      actions={ATTACHMENT_MENU_ACTIONS.map((action) => ({ ...action, title: m(action.title) }))}
+      actions={[
+        ...attachmentActions.map((action) => ({ ...action, title: m(action.title) })),
+        ...extraActions,
+      ]}
       onPressAction={({ nativeEvent }) => {
         if (nativeEvent.event === "photos") {
           void props.onPickMedia();
         } else if (nativeEvent.event === "files") {
           void props.onPickFiles();
+        } else {
+          props.onPressExtraAction?.(nativeEvent.event);
         }
       }}
     >
