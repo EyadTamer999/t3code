@@ -12284,18 +12284,20 @@
   "de70989167b24656": "Não foi possível excluir o prompt guardado",
   "963b2d5c1e45350d": "Guardar prompt",
   "3c51ba8c9b444cd9": "Prompts guardados",
-  "2d6acf8af94cc3b6": [
+  "fa06db941bf938e9": "Não foi possível restaurar o prompt",
+  "844aa81120b04cf1": "Ele continua guardado.",
+  "7740e71320668edc": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " prompt"],
-        "other": [["count"], " prompts"]
+        "one": [["count"], " prompt guardado"],
+        "other": [["count"], " prompts guardados"]
       }
     ]
   ],
   "338c38142ab1bcf1": "Restaurar adiciona o prompt a este editor.",
-  "8fcbb4ede44956b3": ["Restaurar prompt guardado: ", ["snippet"]],
+  "9ed822bb12c70ab4": ["Restaurar prompt guardado: ", ["snippet"], ", ", ["age"]],
   "2835d616ab00b6b4": "Excluir prompt guardado",
   "916d94493a523a44": "Cancelar a edição da mensagem na fila",
   "b2ec7dff2dde1179": "Editando mensagem da fila",

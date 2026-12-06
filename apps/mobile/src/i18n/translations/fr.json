@@ -12351,18 +12351,20 @@
   "de70989167b24656": "Impossible de supprimer le prompt mis de côté",
   "963b2d5c1e45350d": "Mettre le prompt de côté",
   "3c51ba8c9b444cd9": "Prompts mis de côté",
-  "2d6acf8af94cc3b6": [
+  "fa06db941bf938e9": "Impossible de restaurer le prompt",
+  "844aa81120b04cf1": "Il est toujours mis de côté.",
+  "7740e71320668edc": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " prompt"],
-        "other": [["count"], " prompts"]
+        "one": [["count"], " prompt mis de côté"],
+        "other": [["count"], " prompts mis de côté"]
       }
     ]
   ],
   "338c38142ab1bcf1": "La restauration ajoute le prompt à cet éditeur.",
-  "8fcbb4ede44956b3": ["Restaurer le prompt mis de côté : ", ["snippet"]],
+  "9ed822bb12c70ab4": ["Restaurer le prompt mis de côté : ", ["snippet"], ", ", ["age"]],
   "2835d616ab00b6b4": "Supprimer le prompt mis de côté",
   "916d94493a523a44": "Annuler la modification du message en file d’attente",
   "b2ec7dff2dde1179": "Modification d’un message en file d’attente",

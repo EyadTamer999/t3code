@@ -12104,18 +12104,20 @@
   "de70989167b24656": "Couldn't delete stashed prompt",
   "963b2d5c1e45350d": "Stash prompt",
   "3c51ba8c9b444cd9": "Stashed prompts",
-  "2d6acf8af94cc3b6": [
+  "fa06db941bf938e9": "Couldn't restore prompt",
+  "844aa81120b04cf1": "It's still in your stash.",
+  "7740e71320668edc": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " prompt"],
-        "other": [["count"], " prompts"]
+        "one": [["count"], " stashed prompt"],
+        "other": [["count"], " stashed prompts"]
       }
     ]
   ],
   "338c38142ab1bcf1": "Restoring adds the prompt to this composer.",
-  "8fcbb4ede44956b3": ["Restore stashed prompt: ", ["snippet"]],
+  "9ed822bb12c70ab4": ["Restore stashed prompt: ", ["snippet"], ", ", ["age"]],
   "2835d616ab00b6b4": "Delete stashed prompt",
   "916d94493a523a44": "Cancel editing queued message",
   "b2ec7dff2dde1179": "Editing queued message",

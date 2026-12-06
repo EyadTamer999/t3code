@@ -33,7 +33,20 @@ function stashEntrySnippet(entry: PromptStashEntry): string {
     .replace(/\s+/g, " ");
 }
 
+// A second tap before the first stash saves would read the same draft and stash it twice.
+const stashingDraftKeys = new Set<string>();
+
 async function stashDraft(draftKey: string): Promise<void> {
+  if (stashingDraftKeys.has(draftKey)) return;
+  stashingDraftKeys.add(draftKey);
+  try {
+    await stashDraftOnce(draftKey);
+  } finally {
+    stashingDraftKeys.delete(draftKey);
+  }
+}
+
+async function stashDraftOnce(draftKey: string): Promise<void> {
   const draft = getComposerDraftSnapshot(draftKey);
   if (draft.text.trim().length === 0) return;
   // Attachments are files the draft store owns and cleans up, so the stash holds text only.
@@ -76,7 +89,9 @@ export function useComposerPromptStash(draftKey: string) {
   const [sheetOpen, setSheetOpen] = useState(false);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- loads the stash from native storage on first use
   useEffect(() => {
-    void promptStash.ensureLoaded();
+    promptStash.ensureLoaded().catch((error: unknown) => {
+      console.warn("[prompt-stash] could not load stash", error);
+    });
   }, []);
 
   const actions: MenuAction[] = [
@@ -90,12 +105,12 @@ export function useComposerPromptStash(draftKey: string) {
       ? [
           {
             id: OPEN_STASH_ACTION_ID,
-            title: gt`Stashed prompts`,
-            subtitle: gt`${plural(
+            // Android menus drop subtitles, so the count lives in the title.
+            title: gt`${plural(
               { count: entries.length },
               {
-                one: part`${{ count: entries.length }} prompt`,
-                other: part`${{ count: entries.length }} prompts`,
+                one: part`${{ count: entries.length }} stashed prompt`,
+                other: part`${{ count: entries.length }} stashed prompts`,
               },
             )}`,
             image: "tray.and.arrow.up",
@@ -142,13 +157,16 @@ export function useComposerPromptStash(draftKey: string) {
 }
 
 async function restoreEntry(draftKey: string, entry: PromptStashEntry): Promise<void> {
-  // Merge before taking: a failed removal leaves a duplicate in the stash rather than losing the prompt.
-  await mergeComposerDraftContent(draftKey, {
-    text: entry.prompt,
-    ...(entry.context ? { context: entry.context } : {}),
-    attachments: [],
-  }).catch((error: unknown) => console.warn("[prompt-stash] could not save restored draft", error));
-  await promptStash.take(entry.id);
+  const result = await promptStash.restore(entry, (restored) =>
+    mergeComposerDraftContent(draftKey, {
+      text: restored.prompt,
+      ...(restored.context ? { context: restored.context } : {}),
+      attachments: [],
+    }),
+  );
+  if (result === "failed") {
+    Dialog.alert(m(msg("Couldn't restore prompt")), m(msg("It's still in your stash.")));
+  }
 }
 
 function PromptStashSheet(props: {
@@ -185,8 +203,7 @@ function PromptStashSheet(props: {
               >
                 <RowPressable
                   accessibilityRole="button"
-                  accessibilityLabel={gt`Restore stashed prompt: ${{ snippet }}`}
-                  accessibilityHint={age}
+                  accessibilityLabel={gt`Restore stashed prompt: ${{ snippet }}, ${{ age }}`}
                   accessibilityActions={[{ name: "delete", label: gt`Delete stashed prompt` }]}
                   onAccessibilityAction={(event) => {
                     if (event.nativeEvent.actionName === "delete") props.onDelete(entry);

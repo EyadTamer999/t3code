@@ -36,9 +36,12 @@ export interface PromptStashStorage {
   /** Null when nothing has been stashed yet. */
   readonly read: () => Promise<string | null>;
   readonly write: (contents: string) => Promise<void>;
+  /** Moves an undecodable file aside so the next write cannot destroy it. */
+  readonly quarantine: () => Promise<void>;
 }
 
 export type StashResult = "stashed" | "full" | "failed";
+export type RestoreResult = "restored" | "failed";
 
 export function makePromptStash(storage: PromptStashStorage, registry: AtomRegistry.AtomRegistry) {
   const entriesAtom = Atom.make<ReadonlyArray<PromptStashEntry>>([]).pipe(
@@ -50,12 +53,26 @@ export function makePromptStash(storage: PromptStashStorage, registry: AtomRegis
 
   const ensureLoaded = (): Promise<void> => {
     loading ??= queue.run(async () => {
+      let raw: string | null;
       try {
-        const raw = await storage.read();
-        if (raw !== null) registry.set(entriesAtom, decodePersistedPromptStash(raw).entries);
+        raw = await storage.read();
       } catch (error) {
-        // An unreadable file must not block stashing; the next write replaces it.
-        console.warn("[prompt-stash] could not load stash", error);
+        // Writing now would overwrite entries we could not read; the next call retries the read.
+        loading = null;
+        throw error;
+      }
+      if (raw === null) return;
+      try {
+        registry.set(entriesAtom, decodePersistedPromptStash(raw).entries);
+      } catch (error) {
+        // Corrupt, or written by a newer app version after a downgrade: keep it, start fresh.
+        console.warn("[prompt-stash] could not decode stash; moving it aside", error);
+        try {
+          await storage.quarantine();
+        } catch (quarantineError) {
+          loading = null;
+          throw quarantineError;
+        }
       }
     });
     return loading;
@@ -107,7 +124,25 @@ export function makePromptStash(storage: PromptStashStorage, registry: AtomRegis
     }
   };
 
-  return { entriesAtom, ensureLoaded, stash, take };
+  /**
+   * Merges the entry into a draft, then removes it. A failed merge keeps the entry, and a failed
+   * removal leaves a duplicate in the stash: either way the prompt is never lost.
+   */
+  const restore = async (
+    entry: PromptStashEntry,
+    merge: (entry: PromptStashEntry) => Promise<unknown>,
+  ): Promise<RestoreResult> => {
+    try {
+      await merge(entry);
+    } catch (error) {
+      console.warn("[prompt-stash] could not restore stashed prompt", error);
+      return "failed";
+    }
+    await take(entry.id);
+    return "restored";
+  };
+
+  return { entriesAtom, ensureLoaded, stash, take, restore };
 }
 
 export type PromptStash = ReturnType<typeof makePromptStash>;

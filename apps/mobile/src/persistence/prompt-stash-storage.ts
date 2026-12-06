@@ -14,4 +14,9 @@ export const filePromptStashStorage: PromptStashStorage = {
     return file.exists ? file.text() : null;
   },
   write: async (contents) => writeFileAtomically(await getPromptStashFile(), contents),
+  quarantine: async () => {
+    const { File } = await import("expo-file-system");
+    const file = await getPromptStashFile();
+    file.moveSync(new File(file.parentDirectory, `${file.name}.corrupt-${Date.now()}`));
+  },
 };

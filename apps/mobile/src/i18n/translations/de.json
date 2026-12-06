@@ -12326,18 +12326,20 @@
   "de70989167b24656": "Abgelegter Prompt konnte nicht gelöscht werden",
   "963b2d5c1e45350d": "Prompt ablegen",
   "3c51ba8c9b444cd9": "Abgelegte Prompts",
-  "2d6acf8af94cc3b6": [
+  "fa06db941bf938e9": "Prompt konnte nicht wiederhergestellt werden",
+  "844aa81120b04cf1": "Er ist weiterhin abgelegt.",
+  "7740e71320668edc": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " Prompt"],
-        "other": [["count"], " Prompts"]
+        "one": [["count"], " abgelegter Prompt"],
+        "other": [["count"], " abgelegte Prompts"]
       }
     ]
   ],
   "338c38142ab1bcf1": "Beim Wiederherstellen wird der Prompt diesem Eingabefeld hinzugefügt.",
-  "8fcbb4ede44956b3": ["Abgelegten Prompt wiederherstellen: ", ["snippet"]],
+  "9ed822bb12c70ab4": ["Abgelegten Prompt wiederherstellen: ", ["snippet"], ", ", ["age"]],
   "2835d616ab00b6b4": "Abgelegten Prompt löschen",
   "916d94493a523a44": "Bearbeiten der eingereihten Nachricht abbrechen",
   "b2ec7dff2dde1179": "Eingereihte Nachricht wird bearbeitet",

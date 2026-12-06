@@ -13305,20 +13305,22 @@
   "de70989167b24656": "Nie udało się usunąć odłożonego promptu",
   "963b2d5c1e45350d": "Odłóż prompt",
   "3c51ba8c9b444cd9": "Odłożone prompty",
-  "2d6acf8af94cc3b6": [
+  "fa06db941bf938e9": "Nie udało się przywrócić promptu",
+  "844aa81120b04cf1": "Nadal jest w schowku.",
+  "7740e71320668edc": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " prompt"],
-        "few": [["count"], " prompty"],
-        "many": [["count"], " promptów"],
-        "other": [["count"], " promptu"]
+        "one": [["count"], " odłożony prompt"],
+        "few": [["count"], " odłożone prompty"],
+        "many": [["count"], " odłożonych promptów"],
+        "other": [["count"], " odłożonego promptu"]
       }
     ]
   ],
   "338c38142ab1bcf1": "Przywrócenie dodaje prompt do tego edytora.",
-  "8fcbb4ede44956b3": ["Przywróć odłożony prompt: ", ["snippet"]],
+  "9ed822bb12c70ab4": ["Przywróć odłożony prompt: ", ["snippet"], ", ", ["age"]],
   "2835d616ab00b6b4": "Usuń odłożony prompt",
   "916d94493a523a44": "Anuluj edytowanie wiadomości w kolejce",
   "b2ec7dff2dde1179": "Edytowanie wiadomości w kolejce",

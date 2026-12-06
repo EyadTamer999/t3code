@@ -11,18 +11,31 @@ import {
 function memoryStorage(initial: string | null = null) {
   let contents = initial;
   let failWrites = false;
+  let failReads = false;
+  const quarantined: string[] = [];
   const storage: PromptStashStorage = {
-    read: async () => contents,
+    read: async () => {
+      if (failReads) throw new Error("I/O error");
+      return contents;
+    },
     write: async (next) => {
       if (failWrites) throw new Error("disk full");
       contents = next;
+    },
+    quarantine: async () => {
+      if (contents !== null) quarantined.push(contents);
+      contents = null;
     },
   };
   return {
     storage,
     contents: () => contents,
+    quarantined,
     failWrites: (fail: boolean) => {
       failWrites = fail;
+    },
+    failReads: (fail: boolean) => {
+      failReads = fail;
     },
   };
 }
@@ -86,17 +99,69 @@ describe("prompt stash", () => {
     warn.mockRestore();
   });
 
-  it("starts empty from an unreadable file and replaces it on the next write", async () => {
+  it("moves an undecodable file aside before starting fresh", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const disk = memoryStorage("{not json");
+    const newerVersion = JSON.stringify({ schemaVersion: 2, entries: [] });
+    for (const raw of ["{not json", newerVersion]) {
+      const disk = memoryStorage(raw);
+      const stash = makePromptStash(disk.storage, AtomRegistry.make());
+
+      expect(await stash.stash(entry("fresh"))).toBe("stashed");
+      expect(disk.quarantined).toEqual([raw]);
+      expect(JSON.parse(disk.contents() ?? "")).toEqual({
+        schemaVersion: 1,
+        entries: [entry("fresh")],
+      });
+    }
+    warn.mockRestore();
+  });
+
+  it("refuses writes after a failed read and retries the read next time", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const saved = JSON.stringify({ schemaVersion: 1, entries: [entry("saved")] });
+    const disk = memoryStorage(saved);
     const registry = AtomRegistry.make();
     const stash = makePromptStash(disk.storage, registry);
 
-    expect(await stash.stash(entry("fresh"))).toBe("stashed");
-    expect(JSON.parse(disk.contents() ?? "")).toEqual({
-      schemaVersion: 1,
-      entries: [entry("fresh")],
+    disk.failReads(true);
+    expect(await stash.stash(entry("new"))).toBe("failed");
+    expect(disk.contents()).toBe(saved);
+
+    disk.failReads(false);
+    expect(await stash.stash(entry("new"))).toBe("stashed");
+    expect(registry.get(stash.entriesAtom).map((e) => e.id)).toEqual(["new", "saved"]);
+    warn.mockRestore();
+  });
+
+  it("removes a restored entry only after the merge succeeds", async () => {
+    const disk = memoryStorage();
+    const registry = AtomRegistry.make();
+    const stash = makePromptStash(disk.storage, registry);
+    await stash.stash(entry("a"));
+
+    const result = await stash.restore(entry("a"), async (restored) => {
+      expect(restored).toEqual(entry("a"));
+      expect(registry.get(stash.entriesAtom).map((e) => e.id)).toEqual(["a"]);
     });
+    expect(result).toBe("restored");
+    expect(registry.get(stash.entriesAtom)).toEqual([]);
+  });
+
+  it("keeps the entry when the merge fails", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const disk = memoryStorage();
+    const registry = AtomRegistry.make();
+    const stash = makePromptStash(disk.storage, registry);
+    await stash.stash(entry("a"));
+
+    const result = await stash.restore(entry("a"), async () => {
+      throw new Error("drafts write failed");
+    });
+    expect(result).toBe("failed");
+    expect(registry.get(stash.entriesAtom).map((e) => e.id)).toEqual(["a"]);
+    const reopened = makePromptStash(disk.storage, AtomRegistry.make());
+    await reopened.ensureLoaded();
+    expect(await reopened.take("a")).toEqual(entry("a"));
     warn.mockRestore();
   });
 });

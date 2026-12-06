@@ -12201,18 +12201,20 @@
   "de70989167b24656": "Det gick inte att ta bort den undanlagda prompten",
   "963b2d5c1e45350d": "Lägg undan prompt",
   "3c51ba8c9b444cd9": "Undanlagda prompter",
-  "2d6acf8af94cc3b6": [
+  "fa06db941bf938e9": "Det gick inte att återställa prompten",
+  "844aa81120b04cf1": "Den finns kvar bland de undanlagda.",
+  "7740e71320668edc": [
     [
       "count",
       "plural",
       {
-        "one": [["count"], " prompt"],
-        "other": [["count"], " prompter"]
+        "one": [["count"], " undanlagd prompt"],
+        "other": [["count"], " undanlagda prompter"]
       }
     ]
   ],
   "338c38142ab1bcf1": "Vid återställning läggs prompten till i den här redigeraren.",
-  "8fcbb4ede44956b3": ["Återställ undanlagd prompt: ", ["snippet"]],
+  "9ed822bb12c70ab4": ["Återställ undanlagd prompt: ", ["snippet"], ", ", ["age"]],
   "2835d616ab00b6b4": "Ta bort undanlagd prompt",
   "916d94493a523a44": "Avbryt redigering av köat meddelande",
   "b2ec7dff2dde1179": "Redigerar köat meddelande",
