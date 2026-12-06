@@ -33,13 +33,11 @@ export function CustomThemesSection() {
 
   async function persist(transform: (current: Preferences) => Partial<Preferences>) {
     setBusy(true);
-    try {
-      const result = await save({ transform });
-      if (result._tag === "Success") setDraft(null);
-      else Alert.alert(gt`Could not save theme changes.`);
-    } finally {
-      setBusy(false);
-    }
+    // No try/finally: the React Compiler can't lower a try without a catch clause.
+    const result = await save({ transform }).catch(() => null);
+    setBusy(false);
+    if (result?._tag === "Success") setDraft(null);
+    else Alert.alert(gt`Could not save theme changes.`);
   }
 
   function apply(theme: CustomTheme, editing: boolean) {

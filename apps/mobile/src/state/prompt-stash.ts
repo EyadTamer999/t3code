@@ -3,7 +3,10 @@ import * as Schema from "effect/Schema";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { SerializedAsyncQueue } from "../lib/serialized-async-queue";
-import { filePromptStashStorage } from "../persistence/prompt-stash-storage";
+import {
+  filePromptStashStorage,
+  type PromptStashStorage,
+} from "../persistence/prompt-stash-storage";
 import { appAtomRegistry } from "./atom-registry";
 
 const PROMPT_STASH_SCHEMA_VERSION = 1;
@@ -32,13 +35,7 @@ const decodePersistedPromptStash = Schema.decodeUnknownSync(
   Schema.fromJsonString(PersistedPromptStashSchema),
 );
 
-export interface PromptStashStorage {
-  /** Null when nothing has been stashed yet. */
-  readonly read: () => Promise<string | null>;
-  readonly write: (contents: string) => Promise<void>;
-  /** Moves an undecodable file aside so the next write cannot destroy it. */
-  readonly quarantine: () => Promise<void>;
-}
+export type { PromptStashStorage };
 
 export type StashResult = "stashed" | "full" | "failed";
 export type RestoreResult = "restored" | "failed";
