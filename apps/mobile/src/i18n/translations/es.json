@@ -12296,6 +12296,30 @@
   "3a850760ba5ca0fb": "Sin resultados.",
   "eb14f029220a1981": "Descartar error",
   "faa445c38ffaeb3f": "Descartar aviso de comentarios",
+  "bb71f549272f4513": "No se pueden guardar adjuntos",
+  "77f7d5c4a6264eae": "Quita los adjuntos para guardar el texto de este prompt.",
+  "16c67cd53aaeefc0": "Los prompts guardados están llenos",
+  "ad776d126e5af61c": "No se pudo guardar el prompt",
+  "79bd65f0f11c0836": "Elimina un prompt guardado para hacer espacio.",
+  "a88895c8e2aee6bb": "Tu prompt sigue en el editor.",
+  "de70989167b24656": "No se pudo eliminar el prompt guardado",
+  "963b2d5c1e45350d": "Guardar prompt para después",
+  "3c51ba8c9b444cd9": "Prompts guardados",
+  "fa06db941bf938e9": "No se pudo restaurar el prompt",
+  "844aa81120b04cf1": "Sigue entre tus prompts guardados.",
+  "7740e71320668edc": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " prompt guardado"],
+        "other": [["count"], " prompts guardados"]
+      }
+    ]
+  ],
+  "338c38142ab1bcf1": "Al restaurarlo, el prompt se añade a este editor.",
+  "9ed822bb12c70ab4": ["Restaurar prompt guardado: ", ["snippet"], ", ", ["age"]],
+  "2835d616ab00b6b4": "Eliminar prompt guardado",
   "916d94493a523a44": "Cancelar la edición del mensaje en cola",
   "b2ec7dff2dde1179": "Editando mensaje en cola",
   "3cf5edff32d8b019": "Descartar límites de uso",
