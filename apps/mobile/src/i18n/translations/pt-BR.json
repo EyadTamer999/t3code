@@ -13574,5 +13574,30 @@
   "3c7a9e050188ffd2": "Adicionar uma resposta rápida",
   "d338cc6b34c2e913": "Restaurar respostas padrão",
   "0bf962cd2820e078": "Adicionar",
-  "afef744d9515d836": "Essa resposta já está na lista."
+  "afef744d9515d836": "Essa resposta já está na lista.",
+  "0a70448b0a276a2d": ["Concluído: ", ["title"]],
+  "ed67efb7cc0af069": ["Falhou: ", ["title"]],
+  "3e939c0ebbcb481a": ["Precisa da sua resposta: ", ["title"]],
+  "81c0aa77d62a94b2": ["Precisa de aprovação: ", ["title"]],
+  "e5a2c30f2ec3fc56": "Abrir",
+  "b82b421c9d4bb5df": "Indisponível nesta versão",
+  "68b25724b0e3620c": [
+    "Esta versão foi assinada com uma equipe de desenvolvedor Apple pessoal, e a Apple não permite que essas versões recebam notificações push nem Atividades ao Vivo. Instale o ",
+    ["product"],
+    " pela App Store ou pelo TestFlight para recebê-las."
+  ],
+  "1c9ca22509643d88": [
+    "Esta versão do app não consegue mostrar notificações dos agentes. Atualize o ",
+    ["product"],
+    " pelo Google Play para recebê-las."
+  ],
+  "d7ebd92a2ce15eb0": [
+    "Notificações e Atividades ao Vivo são entregues pelo ",
+    ["product"],
+    ". Entre na sua conta para recebê-las com o app fechado."
+  ],
+  "aed49627e0af014a": "Com o app aberto",
+  "cf7cbe87e69a5861": "Mostra um banner quando uma conversa que você não está vendo termina, falha ou precisa da sua resposta, mesmo em versões e dispositivos sem notificações push. Quando as notificações do dispositivo estão ativadas, elas aparecem no lugar.",
+  "743fde462e9d0fc3": "Alertas no app",
+  "e9cd29f43c97c48e": "banner"
 }

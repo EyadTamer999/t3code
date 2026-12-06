@@ -13444,5 +13444,30 @@
   "3c7a9e050188ffd2": "Lägg till ett snabbsvar",
   "d338cc6b34c2e913": "Återställ standardsvar",
   "0bf962cd2820e078": "Lägg till",
-  "afef744d9515d836": "Det svaret finns redan i listan."
+  "afef744d9515d836": "Det svaret finns redan i listan.",
+  "0a70448b0a276a2d": ["Klar: ", ["title"]],
+  "ed67efb7cc0af069": ["Misslyckades: ", ["title"]],
+  "3e939c0ebbcb481a": ["Behöver ditt svar: ", ["title"]],
+  "81c0aa77d62a94b2": ["Behöver godkännande: ", ["title"]],
+  "e5a2c30f2ec3fc56": "Öppna",
+  "b82b421c9d4bb5df": "Inte tillgängligt i den här versionen",
+  "68b25724b0e3620c": [
+    "Den här versionen är signerad med ett personligt Apple-utvecklarteam, och Apple låter inte sådana versioner ta emot pushnotiser eller Live Activities. Installera ",
+    ["product"],
+    " från App Store eller TestFlight för att få dem."
+  ],
+  "1c9ca22509643d88": [
+    "Den här appversionen kan inte visa agentnotiser. Uppdatera ",
+    ["product"],
+    " från Google Play för att få dem."
+  ],
+  "d7ebd92a2ce15eb0": [
+    "Notiser och Live Activities levereras via ",
+    ["product"],
+    ". Logga in för att få dem när appen är stängd."
+  ],
+  "aed49627e0af014a": "Medan appen är öppen",
+  "cf7cbe87e69a5861": "Visar en banner när en tråd du inte tittar på blir klar, misslyckas eller behöver ditt svar, även i versioner och på enheter utan pushnotiser. När enhetsnotiser är på visas de i stället.",
+  "743fde462e9d0fc3": "Aviseringar i appen",
+  "e9cd29f43c97c48e": "banner"
 }

@@ -138,6 +138,8 @@ export interface Preferences {
   readonly pullRequestActivityVisibility?: PullRequestActivityVisibility;
   readonly pullRequestMergeMethod?: PullRequestMergeMethod;
   readonly liveActivitiesEnabled?: boolean;
+  /** Banners for other threads while the app is open. Unset means on. */
+  readonly inAppThreadAlertsEnabled?: boolean;
   readonly customThemes?: readonly CustomTheme[];
   readonly customLightThemeId?: string | null;
   readonly customDarkThemeId?: string | null;
@@ -251,6 +253,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     pullRequestActivityVisibility?: PullRequestActivityVisibility;
     pullRequestMergeMethod?: PullRequestMergeMethod;
     liveActivitiesEnabled?: boolean;
+    inAppThreadAlertsEnabled?: boolean;
     customThemes?: readonly CustomTheme[];
     customLightThemeId?: string | null;
     customDarkThemeId?: string | null;
@@ -334,6 +337,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
 
   if (typeof parsed.liveActivitiesEnabled === "boolean") {
     preferences.liveActivitiesEnabled = parsed.liveActivitiesEnabled;
+  }
+  if (typeof parsed.inAppThreadAlertsEnabled === "boolean") {
+    preferences.inAppThreadAlertsEnabled = parsed.inAppThreadAlertsEnabled;
   }
   if (Array.isArray(parsed.customThemes)) {
     preferences.customThemes = parsed.customThemes.filter(isCustomTheme);

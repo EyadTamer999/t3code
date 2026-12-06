@@ -14,6 +14,12 @@ Get push alerts, Live Activities, and home-screen widgets on iOS and Android whe
 - **Silent live updates (Android 8+)**: Keep **Ongoing agent activity** on and disable **Agent alerts** in Android system notification settings.
 - **iOS widget**: Add the **Agent Activity** widget to your Home Screen or Lock Screen (refreshes when you open T3; marks unfinished work stale after 10 minutes).
 
+## In-app alerts
+
+While the app is open, a banner appears when a thread you aren't viewing finishes, fails, or needs your approval or input; tap it to open the thread. It works on any connection, including builds and phones that can't receive push notifications, and steps aside when device notifications are on. Turn it off with **In-App Alerts** in **Settings → Notifications**.
+
+Sideloaded iOS builds signed with a personal Apple developer team can't receive push notifications or Live Activities; install from the App Store or TestFlight for those.
+
 ## Notes
 
 - Ordinary alerts are muted while the mobile app is in the foreground, though viewing a thread on another device does not silence your phone.

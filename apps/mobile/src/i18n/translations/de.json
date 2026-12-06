@@ -13624,5 +13624,30 @@
   "3c7a9e050188ffd2": "Schnellantwort hinzufügen",
   "d338cc6b34c2e913": "Standardantworten wiederherstellen",
   "0bf962cd2820e078": "Hinzufügen",
-  "afef744d9515d836": "Diese Antwort ist bereits in der Liste."
+  "afef744d9515d836": "Diese Antwort ist bereits in der Liste.",
+  "0a70448b0a276a2d": ["Fertig: ", ["title"]],
+  "ed67efb7cc0af069": ["Fehlgeschlagen: ", ["title"]],
+  "3e939c0ebbcb481a": ["Braucht deine Eingabe: ", ["title"]],
+  "81c0aa77d62a94b2": ["Braucht Freigabe: ", ["title"]],
+  "e5a2c30f2ec3fc56": "Öffnen",
+  "b82b421c9d4bb5df": "In diesem Build nicht verfügbar",
+  "68b25724b0e3620c": [
+    "Dieser Build ist mit einem persönlichen Apple-Entwicklerteam signiert, und Apple erlaubt solchen Builds keine Push-Benachrichtigungen oder Live-Aktivitäten. Installiere ",
+    ["product"],
+    " aus dem App Store oder über TestFlight, um sie zu erhalten."
+  ],
+  "1c9ca22509643d88": [
+    "Dieser App-Build kann keine Agent-Benachrichtigungen anzeigen. Aktualisiere ",
+    ["product"],
+    " über Google Play, um sie zu erhalten."
+  ],
+  "d7ebd92a2ce15eb0": [
+    "Benachrichtigungen und Live-Aktivitäten werden über ",
+    ["product"],
+    " zugestellt. Melde dich an, um sie auch bei geschlossener App zu erhalten."
+  ],
+  "aed49627e0af014a": "Während die App geöffnet ist",
+  "cf7cbe87e69a5861": "Zeigt ein Banner, wenn ein Thread, den du gerade nicht ansiehst, fertig wird, fehlschlägt oder deine Eingabe braucht – auch in Builds und auf Geräten ohne Push-Benachrichtigungen. Wenn Gerätebenachrichtigungen aktiv sind, erscheinen stattdessen diese.",
+  "743fde462e9d0fc3": "In-App-Hinweise",
+  "e9cd29f43c97c48e": "Banner"
 }
