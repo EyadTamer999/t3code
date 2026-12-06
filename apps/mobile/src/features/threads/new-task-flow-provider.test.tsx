@@ -357,15 +357,21 @@ it("does not send a saved draft to another project after its project is removed"
   expect(screen.current.buildPendingTaskMessage(metadata)).toBeNull();
 });
 
-it("owns a status stream only while the draft is active, retaining draft choices on reopen", async () => {
+it("owns VCS queries only while the draft is active, retaining draft choices on reopen", async () => {
   using screen = setup();
   await screen.render(false);
   expect(screen.current.selectedProject).toEqual(screen.projects[0]);
   expect.soft([...screen.events]).toEqual([]);
+  expect(mocks.refs).not.toHaveBeenCalled();
   expect(mocks.createDraft).not.toHaveBeenCalled();
 
   await screen.render(true);
   expect(screen.events).toEqual(["start:/a"]);
+  expect(mocks.refs).toHaveBeenCalledWith({
+    environmentId: "one",
+    input: { cwd: "/a", limit: expect.any(Number) },
+  });
+  expect(screen.current.availableBranches.map((branch) => branch.name)).toEqual(["main"]);
   const draftKey = screen.current.draftKey!;
   act(() => screen.current.setPrompt("keep this draft"));
 
@@ -402,7 +408,10 @@ it("owns a status stream only while the draft is active, retaining draft choices
     startFromOrigin: true,
   });
 
+  mocks.refs.mockClear();
   await screen.render(false);
+  expect(mocks.refs).not.toHaveBeenCalled();
+  expect(screen.current.availableBranches).toEqual([]);
   const settingsWrites = mocks.writeSettings.mock.calls.length;
   await screen.expireIdle();
   expect.soft(screen.events.filter((event) => event.startsWith("stop:"))).toHaveLength(3);

@@ -67,7 +67,7 @@ import {
   rememberModelOptions,
   withRememberedModelOptions,
 } from "../../state/use-model-option-memory";
-import { useBranches, usePaginatedBranches } from "../../state/queries";
+import { usePaginatedBranches } from "../../state/queries";
 import { vcsEnvironment } from "../../state/vcs";
 import { type QueuedThreadMessage } from "../../state/thread-outbox";
 import {
@@ -388,21 +388,26 @@ export function NewTaskFlowProvider(
   const selectedProjectDraft = useComposerDraft(selectedProjectDraftKey);
   const prompt = selectedProjectDraft.text;
   const attachments = selectedProjectDraft.attachments;
-  const projectGitStatus = useEnvironmentQuery(
+  // The provider wraps the whole stack, so VCS queries only run while the draft is on top.
+  const vcsProject =
     props.active !== false && selectedProject !== null && selectedProject.workspaceRoot !== ""
-      ? vcsEnvironment.status({
-          environmentId: selectedProject.environmentId,
-          input: { cwd: selectedProject.workspaceRoot },
-        })
-      : null,
+      ? selectedProject
+      : null;
+  const projectGitStatus = useEnvironmentQuery(
+    vcsProject === null
+      ? null
+      : vcsEnvironment.status({
+          environmentId: vcsProject.environmentId,
+          input: { cwd: vcsProject.workspaceRoot },
+        }),
   );
   const currentCheckoutBranchName = projectGitStatus.data?.refName ?? null;
-  // The unfiltered ref list also provides repository capability while offline.
-  const projectBranches = useBranches({
-    environmentId: selectedProject?.environmentId ?? null,
-    cwd: selectedProject?.workspaceRoot || null,
+  const branchState = usePaginatedBranches({
+    environmentId: vcsProject?.environmentId ?? null,
+    cwd: vcsProject?.workspaceRoot ?? null,
   });
-  const knownIsGitRepo = projectGitStatus.data?.isRepo ?? projectBranches.data?.isRepo ?? null;
+  // The ref list also provides repository capability while offline.
+  const knownIsGitRepo = projectGitStatus.data?.isRepo ?? branchState.data?.isRepo ?? null;
   const isGitRepo = knownIsGitRepo ?? true;
   const {
     choices: worktreeRepositoryChoices,
@@ -412,10 +417,6 @@ export function NewTaskFlowProvider(
   const projectSettings = projectDefaults.projectSettings;
   const canChooseWorkspace = !isScratchDraft;
   const defaultWorkspaceMode: WorkspaceMode = projectDefaults.defaultWorkspaceMode;
-  const branchState = usePaginatedBranches({
-    environmentId: selectedProject?.environmentId ?? null,
-    cwd: selectedProject?.workspaceRoot || null,
-  });
   const branchesLoading = branchState.isPending && branchState.data === null;
   const allBranchRefs = branchState.refs;
   const availableBranches = pipe(
