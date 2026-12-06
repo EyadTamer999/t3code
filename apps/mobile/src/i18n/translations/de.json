@@ -11324,6 +11324,19 @@
     }
   ],
   "da26d922c7e1895b": ["Stopp für ", ["name"], " erzwingen"],
+  "8c97d7fc6e82e14d": "Seit deinem letzten Besuch",
+  "4652f00b33b28e82": "Zusammenfassung schließen",
+  "4e1c0754021afdc7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " weiterer Thread geändert"],
+        "other": [["count"], " weitere Threads geändert"]
+      }
+    ]
+  ],
+  "216612e5b055324f": [["title"], ", ", ["status"]],
   "c4664e872a13bbbb": "Threads nach Umgebung filtern",
   "52df2c66071357de": "Threads nach Projekt filtern",
   "e0b74d6b4e32d3af": "Thread-Filter zurücksetzen",

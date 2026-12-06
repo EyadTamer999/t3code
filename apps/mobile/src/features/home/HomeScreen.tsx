@@ -118,6 +118,15 @@ import {
 } from "../layout/workspace/WorkspaceTabsContext";
 import { ThreadListFilters } from "./ThreadListFilters";
 import { deriveHomeEmptyState } from "./home-empty-state";
+import { deriveSinceLastVisitItems } from "./since-last-visit";
+import {
+  dismissSinceLastVisit,
+  markSinceLastVisitOpened,
+  useSinceLastVisitState,
+} from "./since-last-visit-store";
+import { SinceLastVisitSummary } from "./SinceLastVisitSummary";
+import { childRequestTimesAtom } from "./since-last-visit-subagents";
+import { useAtomValueWhileVisible } from "./home-route-visibility";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -499,6 +508,25 @@ export function HomeScreen(props: HomeScreenProps) {
     }
     onSelectThread(thread);
   };
+  const sinceLastVisit = useSinceLastVisitState();
+  const showsSinceLastVisit = sinceLastVisit.window !== null && !hasSearchQuery;
+  const sinceLastVisitChildTimes = useAtomValueWhileVisible(
+    childRequestTimesAtom,
+    props.visible && showsSinceLastVisit,
+  );
+  const sinceLastVisitItems =
+    sinceLastVisit.window === null || !showsSinceLastVisit
+      ? []
+      : deriveSinceLastVisitItems({
+          threads: props.threads,
+          window: sinceLastVisit.window,
+          openedKeys: sinceLastVisit.openedKeys,
+          childRequestTimes: sinceLastVisitChildTimes,
+        });
+  const selectSinceLastVisitThread = (thread: EnvironmentThreadShell) => {
+    markSinceLastVisitOpened(scopedThreadKey(thread.environmentId, thread.id));
+    selectThread(thread);
+  };
   const homeListItems = insertThreadListShelfSpacer(threadListV2Items);
   const hasAnyThreads =
     props.threads.some((thread) => thread.archivedAt === null) ||
@@ -799,6 +827,14 @@ export function HomeScreen(props: HomeScreenProps) {
           selectedProjectKey={props.selectedProjectKey}
           onEnvironmentChange={props.onEnvironmentChange}
           onProjectChange={props.onProjectChange}
+        />
+      ) : null}
+      {sinceLastVisitItems.length > 0 ? (
+        <SinceLastVisitSummary
+          items={sinceLastVisitItems}
+          pane={sidebarSurface ? "sidebar" : "screen"}
+          onSelectThread={selectSinceLastVisitThread}
+          onDismiss={dismissSinceLastVisit}
         />
       ) : null}
     </>

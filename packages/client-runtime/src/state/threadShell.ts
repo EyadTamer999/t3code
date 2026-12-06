@@ -13,6 +13,7 @@ import {
   isProviderNativeSubagentThread,
   type OrchestrationV2ThreadShell,
 } from "@t3tools/contracts";
+import * as DateTime from "effect/DateTime";
 import { Atom } from "effect/reactivity";
 import { sameData } from "./sameData.ts";
 
@@ -227,6 +228,81 @@ function pendingSubagentRequestsByThread(
   }
   for (const task of delegated) flag(task.parentThreadId, task.request, new Set());
   return requests.size === 0 ? EMPTY_SUBAGENT_REQUESTS : requests;
+}
+
+/**
+ * When each pending child request that the roll-up above flags an ancestor for was made, by
+ * ancestor thread key: a subagent's approval or user-only card up its chain and on through
+ * a delegating environment, a side chat's request on its direct parent, and a delegated
+ * task's own request. The flags say a thread waits on a child, not since when.
+ */
+export function pendingChildRequestTimes(
+  threads: ReadonlyArray<{
+    readonly environmentId: EnvironmentId;
+    readonly source: OrchestrationV2ThreadShell;
+  }>,
+): ReadonlyMap<string, ReadonlyArray<number>> {
+  const times = new Map<string, number[]>();
+  let byKey: ReadonlyMap<string, OrchestrationV2ThreadShell> | undefined;
+  const record = (key: string, at: number) => {
+    const existing = times.get(key);
+    if (existing === undefined) times.set(key, [at]);
+    else existing.push(at);
+  };
+  const climb = (environmentId: EnvironmentId, threadId: ThreadId, at: number) => {
+    byKey ??= new Map(
+      threads.map(({ environmentId: env, source }) => [
+        threadKey({ environmentId: env, threadId: source.id }),
+        source,
+      ]),
+    );
+    const seen = new Set<string>();
+    let ref: ScopedThreadRef | null = { environmentId, threadId };
+    while (ref !== null) {
+      const key = threadKey(ref);
+      if (seen.has(key)) return;
+      seen.add(key);
+      record(key, at);
+      const thread = byKey.get(key);
+      const from = thread?.delegatedFrom;
+      ref =
+        thread === undefined
+          ? null
+          : thread.lineage.relationshipToParent === "subagent" || thread.lineage.sideChat === true
+            ? thread.lineage.parentThreadId === null
+              ? null
+              : { environmentId: ref.environmentId, threadId: thread.lineage.parentThreadId }
+            : from !== undefined && from.environmentId !== ref.environmentId
+              ? { environmentId: from.environmentId, threadId: from.threadId }
+              : null;
+    }
+  };
+  // The coordinator answers a subagent's plain questions, so only these flag an ancestor.
+  const flagsAncestors = (thread: OrchestrationV2ThreadShell) => {
+    const request = rolledUpRequest(thread, subagentRequest(thread));
+    return request !== null && request !== "user_input";
+  };
+  for (const { environmentId, source } of threads) {
+    const createdAt = source.pendingRuntimeRequest?.createdAt;
+    if (createdAt === undefined) continue;
+    const at = DateTime.toEpochMillis(createdAt);
+    const parentId = source.lineage.parentThreadId;
+    if (source.lineage.sideChat === true) {
+      if (parentId !== null && sideChatRequest(source) !== null) {
+        record(threadKey({ environmentId, threadId: parentId }), at);
+      }
+      continue;
+    }
+    if (!flagsAncestors(source)) continue;
+    if (source.lineage.relationshipToParent === "subagent" && parentId !== null) {
+      climb(environmentId, parentId, at);
+    }
+    const from = source.delegatedFrom;
+    if (from !== undefined && from.environmentId !== environmentId) {
+      climb(from.environmentId, from.threadId, at);
+    }
+  }
+  return times;
 }
 
 const sameRequests = (

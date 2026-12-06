@@ -11101,6 +11101,19 @@
     }
   ],
   "da26d922c7e1895b": ["Force stop ", ["name"]],
+  "8c97d7fc6e82e14d": "Since your last visit",
+  "4652f00b33b28e82": "Dismiss summary",
+  "4e1c0754021afdc7": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " more thread changed"],
+        "other": [["count"], " more threads changed"]
+      }
+    ]
+  ],
+  "216612e5b055324f": [["title"], ", ", ["status"]],
   "c4664e872a13bbbb": "Filter threads by environment",
   "52df2c66071357de": "Filter threads by project",
   "e0b74d6b4e32d3af": "Reset thread filters",
