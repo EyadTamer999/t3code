@@ -13550,5 +13550,18 @@
   "3fb59c16c7df258b": "Crear tema",
   "c167a54bfb678882": "Nombre del tema",
   "a375dcd0b23c850d": "Vista previa",
-  "2140d34f08c35b6e": "Guardar y aplicar"
+  "2140d34f08c35b6e": "Guardar y aplicar",
+  "93d06aa6fb7536ea": "Continúa",
+  "f76ca7c852b12bc9": "Sí, hazlo",
+  "d5f1bf484674a7ce": "Se ve bien, publícalo",
+  "7d3a73b523ab2ad9": "respuestas rápidas",
+  "da4e7199489c134f": "Respuestas rápidas",
+  "ec36f3768a0057a6": ["Enviar ", ["reply"]],
+  "0e3cc36c717a848a": "Se muestran sobre el editor cuando el agente termina y el cuadro de mensaje está vacío. Toca una para enviarla.",
+  "c40522740663fe78": "Mostrar respuestas rápidas",
+  "703ddef9bd193363": ["Quitar ", ["reply"]],
+  "921d77c3b783cd0e": "Nueva respuesta rápida",
+  "a0a648e7421c5fc6": ["Hasta ", ["count"], " respuestas rápidas"],
+  "3c7a9e050188ffd2": "Añadir una respuesta rápida",
+  "d338cc6b34c2e913": "Restaurar respuestas predeterminadas"
 }

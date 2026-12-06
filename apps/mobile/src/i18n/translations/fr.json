@@ -13595,5 +13595,18 @@
   "3fb59c16c7df258b": "Créer un thème",
   "c167a54bfb678882": "Nom du thème",
   "a375dcd0b23c850d": "Aperçu",
-  "2140d34f08c35b6e": "Enregistrer et appliquer"
+  "2140d34f08c35b6e": "Enregistrer et appliquer",
+  "93d06aa6fb7536ea": "Continue",
+  "f76ca7c852b12bc9": "Oui, vas-y",
+  "d5f1bf484674a7ce": "Ça me va, livre-le",
+  "7d3a73b523ab2ad9": "réponses rapides",
+  "da4e7199489c134f": "Réponses rapides",
+  "ec36f3768a0057a6": ["Envoyer ", ["reply"]],
+  "0e3cc36c717a848a": "Affichées au-dessus de la zone de saisie quand l’agent a terminé et que le message est vide. Touchez-en une pour l’envoyer.",
+  "c40522740663fe78": "Afficher les réponses rapides",
+  "703ddef9bd193363": ["Supprimer ", ["reply"]],
+  "921d77c3b783cd0e": "Nouvelle réponse rapide",
+  "a0a648e7421c5fc6": ["Jusqu’à ", ["count"], " réponses rapides"],
+  "3c7a9e050188ffd2": "Ajouter une réponse rapide",
+  "d338cc6b34c2e913": "Rétablir les réponses par défaut"
 }
