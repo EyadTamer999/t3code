@@ -125,6 +125,8 @@ import {
   useSinceLastVisitState,
 } from "./since-last-visit-store";
 import { SinceLastVisitSummary } from "./SinceLastVisitSummary";
+import { subagentRequestTimesAtom } from "./since-last-visit-subagents";
+import { useAtomValueWhileVisible } from "./home-route-visibility";
 
 interface HomeScreenProps {
   /** Whether this list is the one on screen; see `useHomeRouteVisible`. */
@@ -507,13 +509,19 @@ export function HomeScreen(props: HomeScreenProps) {
     onSelectThread(thread);
   };
   const sinceLastVisit = useSinceLastVisitState();
+  const showsSinceLastVisit = sinceLastVisit.window !== null && !hasSearchQuery;
+  const sinceLastVisitSubagentTimes = useAtomValueWhileVisible(
+    subagentRequestTimesAtom,
+    props.visible && showsSinceLastVisit,
+  );
   const sinceLastVisitItems =
-    sinceLastVisit.window === null || hasSearchQuery
+    sinceLastVisit.window === null || !showsSinceLastVisit
       ? []
       : deriveSinceLastVisitItems({
           threads: props.threads,
           window: sinceLastVisit.window,
           openedKeys: sinceLastVisit.openedKeys,
+          subagentRequestTimes: sinceLastVisitSubagentTimes,
         });
   const selectSinceLastVisitThread = (thread: EnvironmentThreadShell) => {
     markSinceLastVisitOpened(scopedThreadKey(thread.environmentId, thread.id));

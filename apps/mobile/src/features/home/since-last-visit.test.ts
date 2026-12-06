@@ -10,7 +10,7 @@ import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeRawThreadShell } from "../../test-fixtures";
-import { deriveSinceLastVisitItems } from "./since-last-visit";
+import { deriveSinceLastVisitItems, subagentRequestTimes } from "./since-last-visit";
 
 const environmentId = EnvironmentId.make("environment-test");
 const at = (iso: string) => DateTime.makeUnsafe(iso);
@@ -37,6 +37,24 @@ function thread(
   );
 }
 
+const request = (createdAt: string, kind: "user_input" | "permission") => ({
+  id: RuntimeRequestId.make(`request-${createdAt}`),
+  kind,
+  createdAt: at(createdAt),
+});
+
+const child = (id: string, parentId: string, requestedAt: string, sideChat = false) =>
+  thread(id, {
+    status: "running",
+    lineage: {
+      rootThreadId: ThreadId.make(parentId),
+      parentThreadId: ThreadId.make(parentId),
+      relationshipToParent: sideChat ? null : "subagent",
+      ...(sideChat ? { sideChat: true } : {}),
+    },
+    pendingRuntimeRequest: request(requestedAt, "permission"),
+  });
+
 const completed = (
   id: string,
   completedAt: string,
@@ -47,10 +65,12 @@ const derive = (
   threads: ReadonlyArray<ReturnType<typeof thread>>,
   openedKeys: ReadonlySet<string> = new Set(),
 ) =>
-  deriveSinceLastVisitItems({ threads, window, openedKeys }).map((item) => [
-    item.thread.id,
-    item.kind,
-  ]);
+  deriveSinceLastVisitItems({
+    threads,
+    window,
+    openedKeys,
+    subagentRequestTimes: subagentRequestTimes(threads),
+  }).map((item) => [item.thread.id, item.kind]);
 
 describe("deriveSinceLastVisitItems", () => {
   it("lists only changes between the previous visit and this one", () => {
@@ -64,11 +84,6 @@ describe("deriveSinceLastVisitItems", () => {
   });
 
   it("dates a wait by its request, not by later thread updates", () => {
-    const request = (createdAt: string, kind: "user_input" | "permission") => ({
-      id: RuntimeRequestId.make(`request-${createdAt}`),
-      kind,
-      createdAt: at(createdAt),
-    });
     expect(
       derive([
         thread("old-wait", {
@@ -83,6 +98,36 @@ describe("deriveSinceLastVisitItems", () => {
     ).toEqual([["new-wait", "approval"]]);
   });
 
+  it("dates a subagent's wait by the child's request, not the parent's last update", () => {
+    const parentBefore = {
+      status: "completed",
+      updatedAt: at("2026-01-01T09:50:00.000Z"),
+    } as const;
+    expect(
+      derive([
+        thread("asked-while-away", parentBefore, "approval"),
+        child("child-away", "asked-while-away", "2026-01-01T10:05:00.000Z"),
+        thread("asked-during-visit", parentBefore, "approval"),
+        child("child-now", "asked-during-visit", "2026-01-01T10:11:00.000Z"),
+      ]),
+    ).toEqual([["asked-while-away", "approval"]]);
+  });
+
+  it("rolls the newest child request up through nested subagents and side chats", () => {
+    const threads = [
+      thread("root"),
+      child("middle", "root", "2026-01-01T10:01:00.000Z"),
+      child("leaf", "middle", "2026-01-01T10:03:00.000Z"),
+      thread("other"),
+      child("side-chat", "other", "2026-01-01T10:02:00.000Z", true),
+    ];
+    expect(Object.fromEntries(subagentRequestTimes(threads))).toEqual({
+      [`${environmentId}:root`]: Date.parse("2026-01-01T10:03:00.000Z"),
+      [`${environmentId}:middle`]: Date.parse("2026-01-01T10:03:00.000Z"),
+      [`${environmentId}:other`]: Date.parse("2026-01-01T10:02:00.000Z"),
+    });
+  });
+
   it("puts waits first, then failures, then completions, newest first within each", () => {
     expect(
       derive([
@@ -92,10 +137,11 @@ describe("deriveSinceLastVisitItems", () => {
           status: "failed",
           latestRunCompletedAt: at("2026-01-01T10:03:00.000Z"),
         }),
-        thread("child-asks", { status: "completed" }, "user_input"),
+        thread("child-asks", { status: "completed" }, "approval"),
+        child("child", "child-asks", "2026-01-01T10:02:00.000Z"),
       ]),
     ).toEqual([
-      ["child-asks", "input"],
+      ["child-asks", "approval"],
       ["failed", "failed"],
       ["done-late", "completed"],
       ["done-early", "completed"],

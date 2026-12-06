@@ -30,9 +30,51 @@ const KIND_ORDER: Record<SinceLastVisitKind, number> = {
   completed: 3,
 };
 
-function itemFor(thread: EnvironmentThreadShell): Omit<SinceLastVisitItem, "key"> | null {
+const asksParent = (thread: EnvironmentThreadShell["source"]) =>
+  thread.lineage.relationshipToParent === "subagent" || thread.lineage.sideChat === true;
+
+/**
+ * When the newest request still pending in each thread's subagents and side chats was made,
+ * keyed by the ancestor it rolls up to. The shell only says a child is asking, not since when.
+ */
+export function subagentRequestTimes(
+  threads: ReadonlyArray<Pick<EnvironmentThreadShell, "environmentId" | "source">>,
+): ReadonlyMap<string, number> {
+  const times = new Map<string, number>();
+  let byKey: Map<string, EnvironmentThreadShell["source"]> | undefined;
+  for (const { environmentId, source } of threads) {
+    const request = source.pendingRuntimeRequest;
+    if (request === null || request.kind === "auth_refresh" || !asksParent(source)) continue;
+    byKey ??= new Map(
+      threads.map((thread) => [
+        scopedThreadKey(thread.environmentId, thread.source.id),
+        thread.source,
+      ]),
+    );
+    const at = DateTime.toEpochMillis(request.createdAt);
+    const seen = new Set<string>();
+    let current = source;
+    while (asksParent(current) && current.lineage.parentThreadId !== null) {
+      const parentKey = scopedThreadKey(environmentId, current.lineage.parentThreadId);
+      if (seen.has(parentKey)) break;
+      seen.add(parentKey);
+      times.set(parentKey, Math.max(times.get(parentKey) ?? 0, at));
+      const parent = byKey.get(parentKey);
+      if (parent === undefined) break;
+      current = parent;
+    }
+  }
+  return times;
+}
+
+function itemFor(
+  thread: EnvironmentThreadShell,
+  subagentRequestAt: number | undefined,
+): Omit<SinceLastVisitItem, "key"> | null {
   const { source } = thread;
   const subagentRequest = thread.pendingSubagentRequest ?? null;
+  // A task delegated to a linked environment asks from there, out of reach; its parent's time stands in.
+  const subagentAt = subagentRequestAt ?? DateTime.toEpochMillis(source.updatedAt);
   const awareness = projectThreadAwarenessV2({
     environmentId: thread.environmentId,
     project: { title: "" },
@@ -42,7 +84,7 @@ function itemFor(thread: EnvironmentThreadShell): Omit<SinceLastVisitItem, "key"
         ? null
         : {
             requestId: RuntimeRequestId.make(`${source.id}:subagent`),
-            updatedAt: source.updatedAt,
+            updatedAt: DateTime.makeUnsafe(subagentAt),
             waitsForInput: subagentRequest === "user_input",
           },
   });
@@ -53,7 +95,10 @@ function itemFor(thread: EnvironmentThreadShell): Omit<SinceLastVisitItem, "key"
       return {
         kind: awareness.phase === "waiting_for_input" ? "input" : "approval",
         thread,
-        at: DateTime.toEpochMillis(source.pendingRuntimeRequest?.createdAt ?? source.updatedAt),
+        at:
+          source.pendingRuntimeRequest === null
+            ? subagentAt
+            : DateTime.toEpochMillis(source.pendingRuntimeRequest.createdAt),
       };
     case "failed":
     case "completed":
@@ -75,6 +120,8 @@ export function deriveSinceLastVisitItems(input: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly window: SinceLastVisitWindow;
   readonly openedKeys: ReadonlySet<string>;
+  /** From `subagentRequestTimes` over every thread, including the unlisted children. */
+  readonly subagentRequestTimes: ReadonlyMap<string, number>;
 }): ReadonlyArray<SinceLastVisitItem> {
   const { since, until } = input.window;
   const items: SinceLastVisitItem[] = [];
@@ -82,7 +129,7 @@ export function deriveSinceLastVisitItems(input: {
     if (thread.archivedAt !== null || thread.deletedAt !== null) continue;
     const key = scopedThreadKey(thread.environmentId, thread.id);
     if (input.openedKeys.has(key)) continue;
-    const item = itemFor(thread);
+    const item = itemFor(thread, input.subagentRequestTimes.get(key));
     if (item === null) continue;
     if (
       item.at <= toServerClock(thread.environmentId, since) ||
@@ -90,7 +137,12 @@ export function deriveSinceLastVisitItems(input: {
     ) {
       continue;
     }
-    if (thread.snoozedUntil !== null && Date.parse(thread.snoozedUntil) > until) continue;
+    if (
+      thread.snoozedUntil !== null &&
+      Date.parse(thread.snoozedUntil) > toServerClock(thread.environmentId, until)
+    ) {
+      continue;
+    }
     if (thread.lastVisitedAt != null && Date.parse(thread.lastVisitedAt) >= item.at) continue;
     items.push({ key, ...item });
   }

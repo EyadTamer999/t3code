@@ -78,6 +78,10 @@ function subscribe(listener: () => void) {
   };
 }
 
+export function readSinceLastVisitState(): SinceLastVisitState {
+  return state;
+}
+
 export function useSinceLastVisitState(): SinceLastVisitState {
-  return useSyncExternalStore(subscribe, () => state);
+  return useSyncExternalStore(subscribe, readSinceLastVisitState);
 }

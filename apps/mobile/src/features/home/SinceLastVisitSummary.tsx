@@ -87,7 +87,9 @@ export function SinceLastVisitSummary(props: {
           <RowPressable
             key={item.key}
             accessibilityRole="button"
-            accessibilityLabel={`${item.thread.title}, ${label}`}
+            accessibilityLabel={gt({
+              context: "accessibility label of a thread row: the thread's title, then its status",
+            })`${{ title: item.thread.title }}, ${{ status: label }}`}
             onPress={() => props.onSelectThread(item.thread)}
             className="min-h-10 flex-row items-center gap-2.5 px-3.5 py-2"
           >
