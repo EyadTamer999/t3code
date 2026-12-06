@@ -77,5 +77,5 @@ export const connectionAtomRuntime: Atom.AtomRuntime<
   layer: layerConnection,
 });
 
-// Glances reconnect often; a query answered within its stale time keeps that answer.
-reuseQueryAnswersAcrossReconnects(connectionAtomRuntime, 5 * 60_000);
+// Glances reconnect often; expensive reads that opt in keep a just-fetched answer.
+reuseQueryAnswersAcrossReconnects(connectionAtomRuntime);

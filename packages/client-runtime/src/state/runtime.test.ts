@@ -88,7 +88,9 @@ const makeEnvironmentQueryHarness = Effect.fn("TestEnvironmentQuery.makeHarness"
     rpcSession,
     isFinal,
     onAnswer,
+    reuseAcrossReconnectMs,
   }: {
+    readonly reuseAcrossReconnectMs?: number;
     readonly refreshTrigger?: Atom.Atom<unknown>;
     readonly onAnswer?: QueryAnswerHandler<undefined, A>;
     readonly isFinal?: (value: A) => boolean;
@@ -140,6 +142,7 @@ const makeEnvironmentQueryHarness = Effect.fn("TestEnvironmentQuery.makeHarness"
     ...(idleTtlMs === undefined ? {} : { idleTtlMs }),
     ...(isFinal === undefined ? {} : { isFinal }),
     ...(onAnswer === undefined ? {} : { onAnswer }),
+    ...(reuseAcrossReconnectMs === undefined ? {} : { reuseAcrossReconnectMs }),
   });
 
   return {
@@ -876,13 +879,21 @@ describe("environment query lifecycle", () => {
     }),
   );
 
-  it.effect("reuses a fresh answer across a quick reconnect only where the runtime opts in", () =>
-    Effect.gen(function* () {
+  describe("reuse across reconnects", () => {
+    const setupReconnect = Effect.fn(function* (options: {
+      readonly reuseAcrossReconnectMs?: number;
+      readonly runtimeOptsIn: boolean;
+    }) {
       const now = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
       yield* Effect.addFinalizer(() => Effect.sync(() => now.mockRestore()));
       let executions = 0;
-      const execute = Effect.sync(() => ++executions);
-      const harness = yield* makeEnvironmentQueryHarness(execute);
+      const harness = yield* makeEnvironmentQueryHarness(
+        Effect.sync(() => ++executions),
+        options.reuseAcrossReconnectMs === undefined
+          ? {}
+          : { reuseAcrossReconnectMs: options.reuseAcrossReconnectMs },
+      );
+      if (options.runtimeOptsIn) reuseQueryAnswersAcrossReconnects(harness.runtime);
       const registry = yield* mountEnvironmentQuery(harness.atom);
       const reconnect = Effect.fn(function* () {
         yield* SubscriptionRef.set(
@@ -895,31 +906,61 @@ describe("environment query lifecycle", () => {
           Option.some({ ...QUERY_RPC_SESSION }),
         );
         yield* Effect.yieldNow;
-        yield* SubscriptionRef.set(
-          harness.supervisorState,
-          queryConnectionState({ generation: 2 }),
-        );
+        yield* SubscriptionRef.set(harness.supervisorState, queryConnectionState());
         return yield* readEnvironmentQuery(registry, harness.atom);
       });
       expect(yield* readEnvironmentQuery(registry, harness.atom)).toBe(1);
+      return {
+        now,
+        harness,
+        registry,
+        reconnect,
+        executions: () => executions,
+      };
+    });
 
-      // Without the opt-in (web), a new session refetches.
-      expect(yield* reconnect()).toBe(2);
+    it.effect("refetches unless both the query and the runtime opt in", () =>
+      Effect.gen(function* () {
+        const web = yield* setupReconnect({ reuseAcrossReconnectMs: 60_000, runtimeOptsIn: false });
+        web.now.mockReturnValue(1_010_000);
+        expect(yield* web.reconnect()).toBe(2);
 
-      reuseQueryAnswersAcrossReconnects(harness.runtime, 5 * 60_000);
-      now.mockReturnValue(1_030_000);
-      expect(yield* reconnect()).toBe(2);
-      expect(executions).toBe(2);
+        const cheapQuery = yield* setupReconnect({ runtimeOptsIn: true });
+        cheapQuery.now.mockReturnValue(1_010_000);
+        expect(yield* cheapQuery.reconnect()).toBe(2);
+      }),
+    );
 
-      // A manual refresh still asks the host.
-      registry.refresh(harness.atom);
-      expect(yield* readEnvironmentQuery(registry, harness.atom)).toBe(3);
+    it.effect("keeps a fresh answer on a quick reconnect, but not past its stale time", () =>
+      Effect.gen(function* () {
+        const { now, harness, registry, reconnect, executions } = yield* setupReconnect({
+          reuseAcrossReconnectMs: 60_000,
+          runtimeOptsIn: true,
+        });
+        now.mockReturnValue(1_059_000);
+        expect(yield* reconnect()).toBe(1);
+        expect(executions()).toBe(1);
 
-      // Past the query's stale time (60 s here) a reconnect refetches.
-      now.mockReturnValue(1_091_000);
-      expect(yield* reconnect()).toBe(4);
-    }),
-  );
+        // The reused answer is still dated by its fetch, so a mount past the stale time refetches.
+        now.mockReturnValue(1_061_000);
+        const remount = harness.family(
+          { environmentId: QUERY_ENVIRONMENT.environmentId, input: undefined },
+          "second-reader",
+        );
+        const unmount = registry.mount(remount);
+        yield* Effect.addFinalizer(() => Effect.sync(unmount));
+        yield* Effect.yieldNow;
+        expect(yield* readEnvironmentQuery(registry, harness.atom)).toBe(2);
+
+        // A manual refresh still asks the host.
+        registry.refresh(harness.atom);
+        expect(yield* readEnvironmentQuery(registry, harness.atom)).toBe(3);
+
+        now.mockReturnValue(1_200_000);
+        expect(yield* reconnect()).toBe(4);
+      }),
+    );
+  });
 
   it.effect("refreshes on its trigger while read, and once on its next read when idle", () =>
     Effect.gen(function* () {

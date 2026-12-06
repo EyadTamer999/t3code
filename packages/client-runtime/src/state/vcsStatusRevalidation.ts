@@ -71,13 +71,10 @@ export function createVcsStatusRevalidationAtomFamily<R>(input: {
       // Rebuilds only when the connection flag flips, so each reconnect refreshes once.
       if (connected === undefined || !get(connected(environmentId))) return;
       const last = refreshedAt.get(key);
-      if (
-        last !== undefined &&
-        // @effect-diagnostics-next-line globalDate:off
-        Date.now() - last < (input.connectedMinIntervalMs ?? 0)
-      ) {
-        return;
-      }
+      // @effect-diagnostics-next-line globalDate:off
+      const age = last === undefined ? undefined : Date.now() - last;
+      // A clock that went back cannot vouch for the last refresh.
+      if (age !== undefined && age >= 0 && age < (input.connectedMinIntervalMs ?? 0)) return;
       void refresh(get.registry);
     }).pipe(Atom.withLabel(`vcs-status-revalidation:${key}`));
   });

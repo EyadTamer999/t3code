@@ -11,7 +11,6 @@ import {
   type EnvironmentId as EnvironmentIdType,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
-import * as Clock from "effect/Clock";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import type * as Exit from "effect/Exit";
@@ -102,6 +101,12 @@ interface EnvironmentQueryAtomOptions<Input, A, E, R> extends Omit<
   ) => Effect.Effect<A, E, R>;
   readonly persistence?: QueryPersistence<A>;
   readonly staleTimeMs?: number;
+  /**
+   * On runtimes that call `reuseQueryAnswersAcrossReconnects`, a new session keeps an answer
+   * fetched less than this long ago (at most `staleTimeMs`) instead of asking again. Only for
+   * expensive reads whose data the host does not change while the client looks away.
+   */
+  readonly reuseAcrossReconnectMs?: number;
   readonly idleTtlMs?: number;
   readonly refreshIntervalMs?: number;
   /** Each change of the returned signal refreshes the query; `query` is the data it refreshes. */
@@ -616,13 +621,24 @@ const refreshEveryUntilFinal =
       { initialValueTarget: self },
     );
 
-const isStale = (result: AsyncResult.AsyncResult<unknown, unknown>, staleTimeMs: number) => {
+/** Age of an answer, or `undefined` when the clock went back past it. */
+const answerAgeMs = (answeredAt: number) => {
+  // @effect-diagnostics-next-line globalDate:off - `AsyncResult` timestamps come from `Date.now`.
+  const age = Date.now() - answeredAt;
+  return age >= 0 ? age : undefined;
+};
+
+const isStale = (
+  result: AsyncResult.AsyncResult<unknown, unknown>,
+  staleTimeMs: number,
+  fetchedAt?: number,
+) => {
   if (result.waiting) return false;
   const success =
     result._tag === "Failure" ? Option.getOrUndefined(result.previousSuccess) : result;
   if (success?._tag !== "Success") return result._tag === "Failure";
-  // @effect-diagnostics-next-line globalDate:off - `AsyncResult` timestamps come from `Date.now`.
-  return Date.now() - success.timestamp >= staleTimeMs;
+  const age = answerAgeMs(fetchedAt ?? success.timestamp);
+  return age === undefined || age >= staleTimeMs;
 };
 
 /**
@@ -631,7 +647,7 @@ const isStale = (result: AsyncResult.AsyncResult<unknown, unknown>, staleTimeMs:
  * It reads `self` as a dependency, not a subscription, so `self` goes idle with its last reader.
  */
 export const revalidateOnMount =
-  (staleTimeMs: number) =>
+  (staleTimeMs: number, fetchedAt: () => number | undefined = () => undefined) =>
   <A, E>(
     self: Atom.Atom<AsyncResult.AsyncResult<A, E>>,
   ): Atom.Atom<AsyncResult.AsyncResult<A, E>> =>
@@ -639,7 +655,7 @@ export const revalidateOnMount =
       self,
       (get) => {
         const current = get(self);
-        if (Option.isNone(get.self()) && isStale(current, staleTimeMs)) {
+        if (Option.isNone(get.self()) && isStale(current, staleTimeMs, fetchedAt())) {
           let active = true;
           get.addFinalizer(() => {
             active = false;
@@ -647,7 +663,7 @@ export const revalidateOnMount =
           // Deferred out of the build, which runs while React renders. A plain read drops this
           // node before the task runs, so only a mount refetches.
           get.registry.schedulerAsync.makeDispatcher().scheduleTask(() => {
-            if (active && isStale(get.once(self), staleTimeMs)) get.refresh(self);
+            if (active && isStale(get.once(self), staleTimeMs, fetchedAt())) get.refresh(self);
           }, 0);
         }
         return current;
@@ -757,16 +773,20 @@ export function environmentSessionGenerationAtom<R, ER>(
   return family(environmentId);
 }
 
-const reconnectReuseByRuntime = new WeakMap<object, number>();
+const reconnectReuseRuntimes = new WeakSet<object>();
 
 /**
- * Lets a query on `runtime` keep its last answer across a reconnect while that answer is younger
- * than both its `staleTimeMs` and `maxAgeMs`. Mobile re-opens in short glances, and refetching
- * every mounted query on each new session costs seconds of host work (PR lists, discovery).
- * A manual refresh or interval still fetches.
+ * Turns on `reuseAcrossReconnectMs` for queries on `runtime`. Mobile re-opens in short glances,
+ * and refetching expensive reads on each new session costs seconds of host work.
  */
-export function reuseQueryAnswersAcrossReconnects(runtime: object, maxAgeMs: number): void {
-  reconnectReuseByRuntime.set(runtime, maxAgeMs);
+export function reuseQueryAnswersAcrossReconnects(runtime: object): void {
+  reconnectReuseRuntimes.add(runtime);
+}
+
+interface ReconnectReuseState {
+  session: RpcSession.RpcSession | undefined;
+  /** A reused answer is republished with a new timestamp, so its real age is kept here. */
+  fetchedAt: number | undefined;
 }
 
 export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
@@ -785,14 +805,17 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
   mountScope?: string,
 ) => Atom.Atom<AsyncResult.AsyncResult<A, E | ER | Error>> {
   const connectionAtom = environmentConnectionAtoms(runtime);
+  const reuseByCache = new WeakMap<object, ReconnectReuseState>();
   // `Atom.family` holds members weakly and the mounted layer has no TTL, so each member lives
   // as long as its cache: keyed weakly, this lets both go once the cache's TTL ends.
   const cacheFamily = Atom.family((key: string) => {
     const target = parseEnvironmentRpcKey<Input>(key);
     const idleTtlMs = options.idleTtlMs ?? 5 * 60_000;
-    // The reused answer gets a new result timestamp, so its age is tracked here.
-    let fetchedInSession: RpcSession.RpcSession | undefined;
-    let fetchedAt: number | undefined;
+    const reuse: ReconnectReuseState = { session: undefined, fetchedAt: undefined };
+    const markFetched = () => {
+      // @effect-diagnostics-next-line globalDate:off - compared with `Date.now` like result timestamps.
+      reuse.fetchedAt = Date.now();
+    };
     const queryAtom = runtime
       .atom<
         A,
@@ -839,35 +862,31 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
               if (Option.isNone(session)) return Effect.never;
               const current = get.self<AsyncResult.AsyncResult<A, unknown>>();
               const previous = Option.flatMap(current, AsyncResult.value);
-              const reuseMs = Math.min(
-                options.staleTimeMs ?? 30_000,
-                reconnectReuseByRuntime.get(runtime) ?? 0,
-              );
-              const reconnected =
-                fetchedInSession !== undefined && fetchedInSession !== session.value;
-              fetchedInSession = session.value;
-              if (
-                reconnected &&
-                Option.exists(current, AsyncResult.isSuccess) &&
-                Option.isSome(previous) &&
-                fetchedAt !== undefined &&
-                // @effect-diagnostics-next-line globalDate:off
-                Date.now() - fetchedAt < reuseMs
-              ) {
-                return Effect.succeed(previous.value);
-              }
-              return runInEnvironment(
+              const fetch = runInEnvironment(
                 target.environmentId,
                 options
                   .execute(target.input, emit, previous)
                   .pipe(pendingOnceSessionReplaced(session.value)),
-              ).pipe(
-                Effect.tap(() =>
-                  Effect.map(Clock.currentTimeMillis, (now) => {
-                    fetchedAt = now;
-                  }),
-                ),
               );
+              if (
+                options.reuseAcrossReconnectMs === undefined ||
+                !reconnectReuseRuntimes.has(runtime)
+              ) {
+                return fetch;
+              }
+              const reconnected = reuse.session !== undefined && reuse.session !== session.value;
+              reuse.session = session.value;
+              const age = reuse.fetchedAt === undefined ? undefined : answerAgeMs(reuse.fetchedAt);
+              if (
+                reconnected &&
+                Option.exists(current, AsyncResult.isSuccess) &&
+                Option.isSome(previous) &&
+                age !== undefined &&
+                age < Math.min(options.reuseAcrossReconnectMs, options.staleTimeMs ?? 30_000)
+              ) {
+                return Effect.succeed(previous.value);
+              }
+              return fetch.pipe(Effect.tap(() => Effect.sync(markFetched)));
             }
             case "connecting":
             case "backoff":
@@ -946,11 +965,13 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
         ? queryAtom
         : queryAtom.pipe(refreshEveryUntilFinal(options.refreshIntervalMs, isFinal));
     const refreshTrigger = options.refreshTrigger?.(target, intervalQuery);
-    return (
+    const cache = (
       refreshTrigger === undefined
         ? intervalQuery
         : intervalQuery.pipe(refreshOnSignalWhileRead(refreshTrigger, isFinal))
     ).pipe(Atom.setIdleTTL(idleTtlMs));
+    reuseByCache.set(cache, reuse);
+    return cache;
   });
   type QueryAtom = ReturnType<typeof cacheFamily>;
   const membersByCache = new WeakMap<QueryAtom, Map<string | undefined, QueryAtom>>();
@@ -965,7 +986,7 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
     const existing = members.get(mountScope);
     if (existing !== undefined) return existing;
     const member = cache.pipe(
-      revalidateOnMount(options.staleTimeMs ?? 30_000),
+      revalidateOnMount(options.staleTimeMs ?? 30_000, () => reuseByCache.get(cache)?.fetchedAt),
       Atom.withLabel(`${options.label}:${key}${mountScope === undefined ? "" : `:${mountScope}`}`),
     );
     members.set(mountScope, member);
@@ -1065,6 +1086,7 @@ export function createEnvironmentRpcQueryAtomFamily<
     >;
     readonly persistence?: QueryPersistence<EnvironmentRpcSuccess<TTag>>;
     readonly staleTimeMs?: number;
+    readonly reuseAcrossReconnectMs?: number;
     readonly idleTtlMs?: number;
     readonly refreshIntervalMs?: number;
     readonly refreshTrigger?: (target: {
@@ -1079,6 +1101,9 @@ export function createEnvironmentRpcQueryAtomFamily<
     label: options.label,
     ...(options.persistence === undefined ? {} : { persistence: options.persistence }),
     ...(options.staleTimeMs === undefined ? {} : { staleTimeMs: options.staleTimeMs }),
+    ...(options.reuseAcrossReconnectMs === undefined
+      ? {}
+      : { reuseAcrossReconnectMs: options.reuseAcrossReconnectMs }),
     ...(options.idleTtlMs === undefined ? {} : { idleTtlMs: options.idleTtlMs }),
     ...(options.refreshIntervalMs === undefined
       ? {}

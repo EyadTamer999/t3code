@@ -179,8 +179,8 @@ const layerConnection = Layer.mergeAll(
 );
 
 export const connectionAtomRuntime = Atom.runtime(layerConnection);
-// Glances reconnect often; a query answered within its stale time keeps that answer.
-reuseQueryAnswersAcrossReconnects(connectionAtomRuntime, 5 * 60_000);
+// Glances reconnect often; expensive reads that opt in keep a just-fetched answer.
+reuseQueryAnswersAcrossReconnects(connectionAtomRuntime);
 
 /** The relay client alone, for account queries (T3 Connect's registered servers). */
 export const relayAtomRuntime = Atom.runtime(layerHostWithRelay.pipe(Layer.orDie));
