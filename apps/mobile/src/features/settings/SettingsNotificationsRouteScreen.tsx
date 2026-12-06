@@ -34,7 +34,10 @@ import {
   settlePromise,
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
-import { supportsAgentAwarenessPush } from "../agent-awareness/capabilities";
+import {
+  agentAwarenessPushUnavailableReason,
+  supportsAgentAwarenessPush,
+} from "../agent-awareness/capabilities";
 import {
   openAndroidLiveUpdateSettings,
   supportsAndroidLiveUpdateSettings,
@@ -62,6 +65,7 @@ import { makePermissionStatusAtom } from "../../lib/permissionStatusAtom";
 import { runtime } from "../../lib/runtime";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useSavedRemoteConnections } from "../../state/use-remote-environment-registry";
+import { useAtomCommand } from "../../state/use-atom-command";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
@@ -194,11 +198,12 @@ export function SettingsNotificationsRouteScreen() {
       <SettingsScreen title={gt`Notifications`}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
-          contentContainerClassName="px-5 pt-4"
+          contentContainerClassName="gap-6 px-5 pt-4"
         >
           <Text className="text-base text-foreground-muted">
             {gt`Notifications require ${{ product: "T3 Connect" }} in this app build.`}
           </Text>
+          <InAppAlertsSection />
         </ScrollView>
       </SettingsScreen>
     );
@@ -213,10 +218,13 @@ function ConfiguredSettingsNotificationsRouteScreen() {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const agentAwarenessPushAvailable = supportsAgentAwarenessPush();
   const agentAwarenessPlatform = resolveAgentAwarenessPlatformPresentation(Platform.OS, m);
+  const pushUnavailableReason = agentAwarenessPushUnavailableReason();
   const agentAwarenessSubtitle =
-    Platform.OS === "android" && !agentAwarenessPushAvailable
+    pushUnavailableReason === "outdated-build"
       ? gt`Install a newer app build to enable notifications`
-      : agentAwarenessPlatform.subtitle;
+      : pushUnavailableReason === "personal-team-build"
+        ? gt`Unavailable in this build`
+        : agentAwarenessPlatform.subtitle;
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { getToken, isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
@@ -546,7 +554,18 @@ function ConfiguredSettingsNotificationsRouteScreen() {
           paddingBottom: Math.max(insets.bottom, 18) + 18,
         }}
       >
-        <SettingsSection title={gt`Agent activity`}>
+        <SettingsSection
+          title={gt`Agent activity`}
+          footer={
+            pushUnavailableReason === "personal-team-build"
+              ? gt`This build is signed with a personal Apple developer team, and Apple doesn't let those builds receive push notifications or Live Activities. Install ${{ product: "T3 Code" }} from the App Store or TestFlight to get them. In-app alerts still work while the app is open.`
+              : pushUnavailableReason === "outdated-build"
+                ? gt`This app build can't show agent notifications. Update ${{ product: "T3 Code" }} from Google Play to get them. In-app alerts still work while the app is open.`
+                : isLoaded && !isSignedIn && agentAwarenessPushAvailable
+                  ? gt`Notifications and Live Activities are delivered through ${{ product: "T3 Connect" }}. Sign in to get them when the app is closed. In-app alerts still work while the app is open.`
+                  : undefined
+          }
+        >
           <SettingsSwitchRow
             icon="bell.badge"
             label={gt`Device Notifications`}
@@ -586,6 +605,13 @@ function ConfiguredSettingsNotificationsRouteScreen() {
             }
             onValueChange={(enabled) => void handleLiveActivitiesChange(enabled)}
           />
+          {isLoaded && !isSignedIn && agentAwarenessPushAvailable ? (
+            <SettingsRow
+              icon="person.crop.circle"
+              label={gt`Sign in to ${{ product: "T3 Connect" }}`}
+              onPress={() => navigation.navigate("SettingsAuth")}
+            />
+          ) : null}
           {liveActivityStatus === "signed-out" && canClearLiveActivitiesPreference ? (
             <SettingsRow
               icon="bolt.circle"
@@ -608,7 +634,31 @@ function ConfiguredSettingsNotificationsRouteScreen() {
             />
           ) : null}
         </SettingsSection>
+        <InAppAlertsSection />
       </ScrollView>
     </SettingsScreen>
+  );
+}
+
+function InAppAlertsSection() {
+  const gt = useGT();
+  const preferences = useAtomValue(mobilePreferencesAtom);
+  const savePreferences = useAtomCommand(saveMobilePreferences);
+  return (
+    <SettingsSection
+      title={gt`While the app is open`}
+      footer={gt`Shows a banner when a thread you aren't viewing finishes, fails, or needs your input. When device notifications are on, those appear instead.`}
+    >
+      <SettingsSwitchRow
+        icon="text.bubble"
+        label={gt`In-App Alerts`}
+        disabled={!AsyncResult.isSuccess(preferences)}
+        value={
+          !AsyncResult.isSuccess(preferences) ||
+          preferences.value.inAppThreadAlertsEnabled !== false
+        }
+        onValueChange={(enabled) => void savePreferences({ inAppThreadAlertsEnabled: enabled })}
+      />
+    </SettingsSection>
   );
 }

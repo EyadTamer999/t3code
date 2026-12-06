@@ -39,6 +39,11 @@ import {
   setAgentNotificationPathname,
 } from "./features/agent-awareness/notificationNavigation";
 import {
+  installInAppThreadAlerts,
+  setInAppThreadAlertPathname,
+} from "./features/agent-awareness/inAppThreadAlertsRuntime";
+import { InAppThreadAlertHost } from "./features/agent-awareness/InAppThreadAlertHost";
+import {
   installAppShortcuts,
   republishAppShortcuts,
   recordAppShortcutNavigationState,
@@ -188,7 +193,9 @@ function handleNavigationStateChange(state: NavigationState | undefined): void {
   if (!state) return;
   // A launch that opens another route has no Home rows for the splash to wait for.
   if (state.routes[state.index]?.name !== "Home") settleLaunchSplashHomeRows();
-  setAgentNotificationPathname(workspaceLocationFromState(state).pathname);
+  const { pathname } = workspaceLocationFromState(state);
+  setAgentNotificationPathname(pathname);
+  setInAppThreadAlertPathname(pathname);
   recordAppShortcutNavigationState(state);
   pruneNewTaskFlowStates(state);
   pruneNewTaskBranchCheckouts(state);
@@ -222,6 +229,7 @@ const appServiceDisposers = [
   installComposerAttachmentUploads(),
   startIncomingShareInbox(),
   installAgentNotificationNavigation(linkToAppPath),
+  installInAppThreadAlerts(),
   installAppShortcuts(linkToAppPath),
   installAppUpdateChecks(),
   installShowcaseCapture(rootPathnameFromState),
@@ -330,6 +338,7 @@ function AppContent() {
                   theme={navigationTheme}
                   onStateChange={handleNavigationStateChange}
                 />
+                <InAppThreadAlertHost onOpen={linkToAppPath} />
                 <Dialog.Host />
                 <ThreadArrangementHost />
                 <ProjectChipIconRasterizer />
