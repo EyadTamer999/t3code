@@ -1,4 +1,5 @@
 import { presentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { pendingChildRequestTimes } from "@t3tools/client-runtime/state/threads";
 import {
   EnvironmentId,
   RunId,
@@ -10,7 +11,7 @@ import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeRawThreadShell } from "../../test-fixtures";
-import { deriveSinceLastVisitItems, subagentRequestTimes } from "./since-last-visit";
+import { deriveSinceLastVisitItems } from "./since-last-visit";
 
 const environmentId = EnvironmentId.make("environment-test");
 const at = (iso: string) => DateTime.makeUnsafe(iso);
@@ -43,16 +44,22 @@ const request = (createdAt: string, kind: "user_input" | "permission") => ({
   createdAt: at(createdAt),
 });
 
-const child = (id: string, parentId: string, requestedAt: string, sideChat = false) =>
+const child = (
+  id: string,
+  parentId: string,
+  requestedAt: string,
+  kind: "user_input" | "permission" = "permission",
+  input: Partial<OrchestrationV2ThreadShell> = {},
+) =>
   thread(id, {
     status: "running",
     lineage: {
       rootThreadId: ThreadId.make(parentId),
       parentThreadId: ThreadId.make(parentId),
-      relationshipToParent: sideChat ? null : "subagent",
-      ...(sideChat ? { sideChat: true } : {}),
+      relationshipToParent: "subagent",
     },
-    pendingRuntimeRequest: request(requestedAt, "permission"),
+    pendingRuntimeRequest: request(requestedAt, kind),
+    ...input,
   });
 
 const completed = (
@@ -69,7 +76,7 @@ const derive = (
     threads,
     window,
     openedKeys,
-    subagentRequestTimes: subagentRequestTimes(threads),
+    childRequestTimes: pendingChildRequestTimes(threads),
   }).map((item) => [item.thread.id, item.kind]);
 
 describe("deriveSinceLastVisitItems", () => {
@@ -113,19 +120,32 @@ describe("deriveSinceLastVisitItems", () => {
     ).toEqual([["asked-while-away", "approval"]]);
   });
 
-  it("rolls the newest child request up through nested subagents and side chats", () => {
-    const threads = [
-      thread("root"),
-      child("middle", "root", "2026-01-01T10:01:00.000Z"),
-      child("leaf", "middle", "2026-01-01T10:03:00.000Z"),
-      thread("other"),
-      child("side-chat", "other", "2026-01-01T10:02:00.000Z", true),
-    ];
-    expect(Object.fromEntries(subagentRequestTimes(threads))).toEqual({
-      [`${environmentId}:root`]: Date.parse("2026-01-01T10:03:00.000Z"),
-      [`${environmentId}:middle`]: Date.parse("2026-01-01T10:03:00.000Z"),
-      [`${environmentId}:other`]: Date.parse("2026-01-01T10:02:00.000Z"),
-    });
+  it("dates a parent by the children that flag it, inside the window", () => {
+    const parentBefore = {
+      status: "completed",
+      updatedAt: at("2026-01-01T09:50:00.000Z"),
+    } as const;
+    expect(
+      derive([
+        thread("parent", parentBefore, "approval"),
+        child("asks-approval", "parent", "2026-01-01T10:05:00.000Z"),
+        // The coordinator answers this one, and it came after the visit started.
+        child("asks-coordinator", "parent", "2026-01-01T10:11:00.000Z", "user_input"),
+        thread("asked-again", parentBefore, "approval"),
+        child("approval-away", "asked-again", "2026-01-01T10:02:00.000Z"),
+        child("approval-now", "asked-again", "2026-01-01T10:12:00.000Z"),
+        thread("seen-before", parentBefore, "approval"),
+        child("old-approval", "seen-before", "2026-01-01T09:55:00.000Z"),
+        // A stale request on a child whose run ended no longer flags the parent.
+        child("finished", "seen-before", "2026-01-01T10:05:00.000Z", "permission", {
+          status: "completed",
+          activityRunStatus: null,
+        }),
+      ]),
+    ).toEqual([
+      ["parent", "approval"],
+      ["asked-again", "approval"],
+    ]);
   });
 
   it("puts waits first, then failures, then completions, newest first within each", () => {

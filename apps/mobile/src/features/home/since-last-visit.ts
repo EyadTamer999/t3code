@@ -1,4 +1,5 @@
 import { toServerClock } from "@t3tools/client-runtime/clock";
+import { threadKey } from "@t3tools/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { RuntimeRequestId } from "@t3tools/contracts";
 import { projectThreadAwarenessV2 } from "@t3tools/shared/agentAwareness";
@@ -30,41 +31,17 @@ const KIND_ORDER: Record<SinceLastVisitKind, number> = {
   completed: 3,
 };
 
-const asksParent = (thread: EnvironmentThreadShell["source"]) =>
-  thread.lineage.relationshipToParent === "subagent" || thread.lineage.sideChat === true;
-
 /**
- * When the newest request still pending in each thread's subagents and side chats was made,
- * keyed by the ancestor it rolls up to. The shell only says a child is asking, not since when.
+ * The newest child request inside the window, else any of them so the window check drops the
+ * thread. A child in an environment this device cannot read leaves the parent's own time.
  */
-export function subagentRequestTimes(
-  threads: ReadonlyArray<Pick<EnvironmentThreadShell, "environmentId" | "source">>,
-): ReadonlyMap<string, number> {
-  const times = new Map<string, number>();
-  let byKey: Map<string, EnvironmentThreadShell["source"]> | undefined;
-  for (const { environmentId, source } of threads) {
-    const request = source.pendingRuntimeRequest;
-    if (request === null || request.kind === "auth_refresh" || !asksParent(source)) continue;
-    byKey ??= new Map(
-      threads.map((thread) => [
-        scopedThreadKey(thread.environmentId, thread.source.id),
-        thread.source,
-      ]),
-    );
-    const at = DateTime.toEpochMillis(request.createdAt);
-    const seen = new Set<string>();
-    let current = source;
-    while (asksParent(current) && current.lineage.parentThreadId !== null) {
-      const parentKey = scopedThreadKey(environmentId, current.lineage.parentThreadId);
-      if (seen.has(parentKey)) break;
-      seen.add(parentKey);
-      times.set(parentKey, Math.max(times.get(parentKey) ?? 0, at));
-      const parent = byKey.get(parentKey);
-      if (parent === undefined) break;
-      current = parent;
-    }
-  }
-  return times;
+function childRequestAt(
+  times: ReadonlyArray<number> | undefined,
+  inWindow: (at: number) => boolean,
+): number | undefined {
+  if (times === undefined || times.length === 0) return undefined;
+  const inside = times.filter(inWindow);
+  return Math.max(...(inside.length > 0 ? inside : times));
 }
 
 function itemFor(
@@ -73,7 +50,6 @@ function itemFor(
 ): Omit<SinceLastVisitItem, "key"> | null {
   const { source } = thread;
   const subagentRequest = thread.pendingSubagentRequest ?? null;
-  // A task delegated to a linked environment asks from there, out of reach; its parent's time stands in.
   const subagentAt = subagentRequestAt ?? DateTime.toEpochMillis(source.updatedAt);
   const awareness = projectThreadAwarenessV2({
     environmentId: thread.environmentId,
@@ -120,8 +96,8 @@ export function deriveSinceLastVisitItems(input: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly window: SinceLastVisitWindow;
   readonly openedKeys: ReadonlySet<string>;
-  /** From `subagentRequestTimes` over every thread, including the unlisted children. */
-  readonly subagentRequestTimes: ReadonlyMap<string, number>;
+  /** `pendingChildRequestTimes` over every thread, including the unlisted children. */
+  readonly childRequestTimes: ReadonlyMap<string, ReadonlyArray<number>>;
 }): ReadonlyArray<SinceLastVisitItem> {
   const { since, until } = input.window;
   const items: SinceLastVisitItem[] = [];
@@ -129,18 +105,20 @@ export function deriveSinceLastVisitItems(input: {
     if (thread.archivedAt !== null || thread.deletedAt !== null) continue;
     const key = scopedThreadKey(thread.environmentId, thread.id);
     if (input.openedKeys.has(key)) continue;
-    const item = itemFor(thread, input.subagentRequestTimes.get(key));
-    if (item === null) continue;
-    if (
-      item.at <= toServerClock(thread.environmentId, since) ||
-      item.at > toServerClock(thread.environmentId, until)
-    ) {
-      continue;
-    }
-    if (
-      thread.snoozedUntil !== null &&
-      Date.parse(thread.snoozedUntil) > toServerClock(thread.environmentId, until)
-    ) {
+    const from = toServerClock(thread.environmentId, since);
+    const to = toServerClock(thread.environmentId, until);
+    const inWindow = (at: number) => at > from && at <= to;
+    const item = itemFor(
+      thread,
+      childRequestAt(
+        input.childRequestTimes.get(
+          threadKey({ environmentId: thread.environmentId, threadId: thread.id }),
+        ),
+        inWindow,
+      ),
+    );
+    if (item === null || !inWindow(item.at)) continue;
+    if (thread.snoozedUntil !== null && Date.parse(thread.snoozedUntil) > to) {
       continue;
     }
     if (thread.lastVisitedAt != null && Date.parse(thread.lastVisitedAt) >= item.at) continue;

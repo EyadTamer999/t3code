@@ -1,17 +1,28 @@
+import { pendingChildRequestTimes } from "@t3tools/client-runtime/state/threads";
 import { Atom } from "effect/reactivity";
 
 import { environmentThreadShells } from "../../state/threads";
-import { subagentRequestTimes } from "./since-last-visit";
 
-const sameTimes = (left: ReadonlyMap<string, number>, right: ReadonlyMap<string, number>) =>
-  left.size === right.size && [...right].every(([key, at]) => left.get(key) === at);
+const sameTimes = (
+  left: ReadonlyMap<string, ReadonlyArray<number>>,
+  right: ReadonlyMap<string, ReadonlyArray<number>>,
+) =>
+  left.size === right.size &&
+  [...right].every(([key, times]) => {
+    const other = left.get(key);
+    return (
+      other !== undefined &&
+      other.length === times.length &&
+      other.every((at, i) => at === times[i])
+    );
+  });
 
-let previous: ReadonlyMap<string, number> = new Map();
+let previous: ReadonlyMap<string, ReadonlyArray<number>> = new Map();
 
 /** Settles on the same map while times hold, so streaming threads do not re-render Home. */
-export const subagentRequestTimesAtom = Atom.make((get) => {
-  const next = subagentRequestTimes(get(environmentThreadShells.threadShellsAtom));
+export const childRequestTimesAtom = Atom.make((get) => {
+  const next = pendingChildRequestTimes(get(environmentThreadShells.threadShellsAtom));
   if (sameTimes(previous, next)) return previous;
   previous = next;
   return next;
-}).pipe(Atom.withLabel("mobile:since-last-visit:subagent-request-times"));
+}).pipe(Atom.withLabel("mobile:since-last-visit:child-request-times"));

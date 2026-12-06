@@ -125,7 +125,7 @@ import {
   useSinceLastVisitState,
 } from "./since-last-visit-store";
 import { SinceLastVisitSummary } from "./SinceLastVisitSummary";
-import { subagentRequestTimesAtom } from "./since-last-visit-subagents";
+import { childRequestTimesAtom } from "./since-last-visit-subagents";
 import { useAtomValueWhileVisible } from "./home-route-visibility";
 
 interface HomeScreenProps {
@@ -510,8 +510,8 @@ export function HomeScreen(props: HomeScreenProps) {
   };
   const sinceLastVisit = useSinceLastVisitState();
   const showsSinceLastVisit = sinceLastVisit.window !== null && !hasSearchQuery;
-  const sinceLastVisitSubagentTimes = useAtomValueWhileVisible(
-    subagentRequestTimesAtom,
+  const sinceLastVisitChildTimes = useAtomValueWhileVisible(
+    childRequestTimesAtom,
     props.visible && showsSinceLastVisit,
   );
   const sinceLastVisitItems =
@@ -521,7 +521,7 @@ export function HomeScreen(props: HomeScreenProps) {
           threads: props.threads,
           window: sinceLastVisit.window,
           openedKeys: sinceLastVisit.openedKeys,
-          subagentRequestTimes: sinceLastVisitSubagentTimes,
+          childRequestTimes: sinceLastVisitChildTimes,
         });
   const selectSinceLastVisitThread = (thread: EnvironmentThreadShell) => {
     markSinceLastVisitOpened(scopedThreadKey(thread.environmentId, thread.id));

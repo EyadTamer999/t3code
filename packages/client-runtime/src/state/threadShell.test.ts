@@ -18,7 +18,12 @@ import { v2Now, v2ShellSnapshot, v2ThreadShell } from "./orchestrationV2TestFixt
 import { applyShellStreamEvent } from "./shellReducer.ts";
 import { isThreadWorking } from "./threadInbox.ts";
 import { filterVisibleThreadListThreads } from "./threadList.ts";
-import { childThreadInputsTitle, createEnvironmentThreadShellAtoms } from "./threadShell.ts";
+import { threadKey } from "./entities.ts";
+import {
+  childThreadInputsTitle,
+  createEnvironmentThreadShellAtoms,
+  pendingChildRequestTimes,
+} from "./threadShell.ts";
 
 const environmentId = EnvironmentId.make("environment-v2");
 const remoteEnvironmentId = EnvironmentId.make("remote-environment-v2");
@@ -399,6 +404,78 @@ describe("v2 thread shell lists", () => {
     expect(isThreadWorking(registry.get(parent)!)).toBe(true);
     disposeInputs();
     disposeParent();
+    registry.dispose();
+  });
+
+  it("dates exactly the child requests that flag a parent", () => {
+    const { registry, threads, snapshotAtom } = makeHarness([environmentId, remoteEnvironmentId]);
+    const at = (iso: string) => DateTime.makeUnsafe(iso);
+    const request = (id: string, kind: "command" | "user_input", createdAt: string) => ({
+      id: RuntimeRequestId.make(id),
+      kind,
+      createdAt: at(createdAt),
+    });
+    const root = (id: string) => ({ ...v2ThreadShell, id: ThreadId.make(id) });
+    const child = (id: string, parentId: string, pending: ReturnType<typeof request>) => ({
+      ...v2ThreadShell,
+      id: ThreadId.make(id),
+      creationSource: "mcp" as const,
+      status: "running" as const,
+      activityRunStatus: "running" as const,
+      lineage: {
+        ...v2ThreadShell.lineage,
+        parentThreadId: ThreadId.make(parentId),
+        relationshipToParent: "subagent" as const,
+      },
+      pendingRuntimeRequest: pending,
+    });
+    const local = [
+      root("approving"),
+      child("approval", "approving", request("a", "command", "2026-01-01T10:05:00.000Z")),
+      child("question", "approving", request("q", "user_input", "2026-01-01T10:11:00.000Z")),
+      root("finished"),
+      {
+        ...child("done", "finished", request("d", "command", "2026-01-01T10:04:00.000Z")),
+        status: "completed" as const,
+        activityRunStatus: null,
+      },
+      root("chatting"),
+      {
+        ...child("side-chat", "chatting", request("s", "user_input", "2026-01-01T10:03:00.000Z")),
+        lineage: {
+          ...v2ThreadShell.lineage,
+          parentThreadId: ThreadId.make("chatting"),
+          relationshipToParent: null,
+          sideChat: true,
+        },
+      },
+      root("delegating"),
+    ];
+    const remote = [
+      {
+        ...root("task"),
+        creationSource: "mcp" as const,
+        status: "running" as const,
+        activityRunStatus: "running" as const,
+        delegatedFrom: { environmentId, threadId: ThreadId.make("delegating"), title: "Task" },
+        pendingRuntimeRequest: request("t", "command", "2026-01-01T10:06:00.000Z"),
+      },
+    ];
+    registry.set(snapshotAtom(environmentId), { ...v2ShellSnapshot, threads: local });
+    registry.set(snapshotAtom(remoteEnvironmentId), { ...v2ShellSnapshot, threads: remote });
+
+    const shells = registry.get(threads.threadShellsAtom);
+    const flagged = shells
+      .filter((shell) => shell.pendingSubagentRequest != null)
+      .map((shell) => threadKey({ environmentId: shell.environmentId, threadId: shell.id }));
+    const times = pendingChildRequestTimes(shells);
+    expect([...times.keys()].toSorted()).toEqual(flagged.toSorted());
+    const key = (id: string) => threadKey({ environmentId, threadId: ThreadId.make(id) });
+    expect(Object.fromEntries(times)).toEqual({
+      [key("approving")]: [Date.parse("2026-01-01T10:05:00.000Z")],
+      [key("chatting")]: [Date.parse("2026-01-01T10:03:00.000Z")],
+      [key("delegating")]: [Date.parse("2026-01-01T10:06:00.000Z")],
+    });
     registry.dispose();
   });
 
