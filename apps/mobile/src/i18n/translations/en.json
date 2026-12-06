@@ -13336,9 +13336,6 @@
   "c167a54bfb678882": "Theme name",
   "a375dcd0b23c850d": "Preview",
   "2140d34f08c35b6e": "Save and apply",
-  "93d06aa6fb7536ea": "Continue",
-  "f76ca7c852b12bc9": "Yes, do it",
-  "d5f1bf484674a7ce": "Looks good, ship it",
   "7d3a73b523ab2ad9": "quick replies",
   "da4e7199489c134f": "Quick replies",
   "ec36f3768a0057a6": ["Send ", ["reply"]],
@@ -13348,5 +13345,7 @@
   "921d77c3b783cd0e": "New quick reply",
   "a0a648e7421c5fc6": ["Up to ", ["count"], " quick replies"],
   "3c7a9e050188ffd2": "Add a quick reply",
-  "d338cc6b34c2e913": "Restore default replies"
+  "d338cc6b34c2e913": "Restore default replies",
+  "0bf962cd2820e078": "Add",
+  "afef744d9515d836": "That reply is already in the list."
 }

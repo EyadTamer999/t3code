@@ -518,15 +518,16 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
     props.sendBlockedReason ??
     (pendingPastedTextAttachmentCount > 0 ? gt`Attaching pasted text` : null) ??
     attachmentBlockReason;
-  const canSend =
-    (props.canOperateThread || props.connectionState !== "connected") &&
-    hasContent &&
+  const sendAllowed =
     !contextImports[composerDraftKey] &&
     !isSubmissionLocked &&
     sendBlockedReason === null &&
     !modelUnavailable;
+  const canSend =
+    (props.canOperateThread || props.connectionState !== "connected") && hasContent && sendAllowed;
   const quickReplies = useQuickReplyPreferences();
   const showQuickReplies = shouldShowQuickReplies({
+    ready: quickReplies.ready,
     enabled: quickReplies.enabled,
     replyCount: quickReplies.replies.length,
     isDraft: props.isDraft === true,
@@ -543,10 +544,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
       props.connectionState === "connected" &&
       !operateDenied &&
       !props.hidden &&
-      !contextImports[composerDraftKey] &&
-      !isSubmissionLocked &&
-      sendBlockedReason === null &&
-      !modelUnavailable,
+      sendAllowed,
   });
 
   // A pending sheet presentation or focus restore has no composer left to act on.

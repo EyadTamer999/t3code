@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult } from "effect/reactivity";
-import { useGT, useMessages } from "gt-react-native";
+import { useGT } from "gt-react-native";
 import { ScrollView, View } from "react-native";
 import Animated, { FadeIn, FadeOut, ReduceMotion } from "react-native-reanimated";
 
@@ -9,14 +9,13 @@ import { DEFAULT_QUICK_REPLIES } from "../../lib/quickReplies";
 import { mobilePreferencesAtom } from "../../state/preferences";
 
 export function useQuickReplyPreferences() {
-  const m = useMessages();
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const preferences = AsyncResult.isSuccess(preferencesResult) ? preferencesResult.value : null;
   return {
     ready: preferences !== null && !preferencesResult.waiting,
     enabled: preferences?.quickRepliesEnabled ?? true,
     customized: preferences?.quickReplies != null,
-    replies: preferences?.quickReplies ?? DEFAULT_QUICK_REPLIES.map((reply) => m(reply)),
+    replies: preferences?.quickReplies ?? DEFAULT_QUICK_REPLIES,
   };
 }
 

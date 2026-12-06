@@ -13596,9 +13596,6 @@
   "c167a54bfb678882": "Nom du thème",
   "a375dcd0b23c850d": "Aperçu",
   "2140d34f08c35b6e": "Enregistrer et appliquer",
-  "93d06aa6fb7536ea": "Continue",
-  "f76ca7c852b12bc9": "Oui, vas-y",
-  "d5f1bf484674a7ce": "Ça me va, livre-le",
   "7d3a73b523ab2ad9": "réponses rapides",
   "da4e7199489c134f": "Réponses rapides",
   "ec36f3768a0057a6": ["Envoyer ", ["reply"]],
@@ -13608,5 +13605,7 @@
   "921d77c3b783cd0e": "Nouvelle réponse rapide",
   "a0a648e7421c5fc6": ["Jusqu’à ", ["count"], " réponses rapides"],
   "3c7a9e050188ffd2": "Ajouter une réponse rapide",
-  "d338cc6b34c2e913": "Rétablir les réponses par défaut"
+  "d338cc6b34c2e913": "Rétablir les réponses par défaut",
+  "0bf962cd2820e078": "Ajouter",
+  "afef744d9515d836": "Cette réponse figure déjà dans la liste."
 }

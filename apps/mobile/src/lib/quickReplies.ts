@@ -1,13 +1,11 @@
-import { msg } from "gt-react-native";
-
 export const MAX_QUICK_REPLIES = 8;
 export const MAX_QUICK_REPLY_LENGTH = 120;
 
-/** Shown until the user edits the list, so they follow the app language. */
-export const DEFAULT_QUICK_REPLIES = [
-  msg({ context: "quick reply sent to a coding agent" })`Continue`,
-  msg({ context: "quick reply sent to a coding agent" })`Yes, do it`,
-  msg({ context: "quick reply sent to a coding agent" })`Looks good, ship it`,
+/** English like other text sent to an agent; users can replace them in Settings. */
+export const DEFAULT_QUICK_REPLIES: ReadonlyArray<string> = [
+  "Continue",
+  "Yes, do it",
+  "Looks good, ship it",
 ];
 
 /** Trimmed, non-empty, unique and capped: the list a user can save. */
@@ -24,6 +22,8 @@ export function normalizeQuickReplies(values: ReadonlyArray<unknown>): string[] 
 }
 
 export interface QuickReplyVisibilityInput {
+  /** Until preferences load, a disabled or edited list would flash the defaults. */
+  readonly ready: boolean;
   readonly enabled: boolean;
   readonly replyCount: number;
   /** A new-task draft has no run to follow up on. */
@@ -40,6 +40,7 @@ export interface QuickReplyVisibilityInput {
 
 export function shouldShowQuickReplies(input: QuickReplyVisibilityInput): boolean {
   return (
+    input.ready &&
     input.enabled &&
     input.replyCount > 0 &&
     !input.isDraft &&

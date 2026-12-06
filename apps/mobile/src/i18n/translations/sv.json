@@ -13409,9 +13409,6 @@
   "c167a54bfb678882": "Temanamn",
   "a375dcd0b23c850d": "Förhandsvisning",
   "2140d34f08c35b6e": "Spara och använd",
-  "93d06aa6fb7536ea": "Fortsätt",
-  "f76ca7c852b12bc9": "Ja, gör det",
-  "d5f1bf484674a7ce": "Ser bra ut, skeppa det",
   "7d3a73b523ab2ad9": "snabbsvar",
   "da4e7199489c134f": "Snabbsvar",
   "ec36f3768a0057a6": ["Skicka ", ["reply"]],
@@ -13421,5 +13418,7 @@
   "921d77c3b783cd0e": "Nytt snabbsvar",
   "a0a648e7421c5fc6": ["Upp till ", ["count"], " snabbsvar"],
   "3c7a9e050188ffd2": "Lägg till ett snabbsvar",
-  "d338cc6b34c2e913": "Återställ standardsvar"
+  "d338cc6b34c2e913": "Återställ standardsvar",
+  "0bf962cd2820e078": "Lägg till",
+  "afef744d9515d836": "Det svaret finns redan i listan."
 }

@@ -9,6 +9,7 @@ import {
 } from "./quickReplies";
 
 const settled: QuickReplyVisibilityInput = {
+  ready: true,
   enabled: true,
   replyCount: 3,
   isDraft: false,
@@ -26,6 +27,7 @@ describe("shouldShowQuickReplies", () => {
   });
 
   it.each([
+    ["preferences are still loading", { ready: false }],
     ["a run is active", { runActive: true }],
     ["the user is composing", { composing: true }],
     ["quick replies are turned off", { enabled: false }],

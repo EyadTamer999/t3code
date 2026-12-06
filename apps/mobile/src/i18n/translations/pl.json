@@ -14604,9 +14604,6 @@
   "c167a54bfb678882": "Nazwa motywu",
   "a375dcd0b23c850d": "Podgląd",
   "2140d34f08c35b6e": "Zapisz i zastosuj",
-  "93d06aa6fb7536ea": "Kontynuuj",
-  "f76ca7c852b12bc9": "Tak, zrób to",
-  "d5f1bf484674a7ce": "Wygląda dobrze, wdrażaj",
   "7d3a73b523ab2ad9": "szybkie odpowiedzi",
   "da4e7199489c134f": "Szybkie odpowiedzi",
   "ec36f3768a0057a6": ["Wyślij: ", ["reply"]],
@@ -14616,5 +14613,7 @@
   "921d77c3b783cd0e": "Nowa szybka odpowiedź",
   "a0a648e7421c5fc6": ["Maksymalnie ", ["count"], " szybkich odpowiedzi"],
   "3c7a9e050188ffd2": "Dodaj szybką odpowiedź",
-  "d338cc6b34c2e913": "Przywróć domyślne odpowiedzi"
+  "d338cc6b34c2e913": "Przywróć domyślne odpowiedzi",
+  "0bf962cd2820e078": "Dodaj",
+  "afef744d9515d836": "Ta odpowiedź jest już na liście."
 }

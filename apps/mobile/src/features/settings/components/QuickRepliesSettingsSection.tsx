@@ -1,8 +1,8 @@
-import { useGT } from "gt-react-native";
+import { T, useGT } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AppTextInput } from "../../../components/ui/AppText";
+import { AppText as Text, AppTextInput } from "../../../components/ui/AppText";
 import { IconButton } from "../../../components/ui/IconButton";
 import { ListActionRow } from "../../../components/ui/ListActionRow";
 import { ListRowLayout } from "../../../components/ui/ListRowLayout";
@@ -28,9 +28,12 @@ export function QuickRepliesSettingsSection() {
   const save = (patch: Partial<Preferences>) => void savePreferences(patch);
   const saveReplies = (next: ReadonlyArray<string>) =>
     save({ quickReplies: normalizeQuickReplies(next) });
+  const trimmedReply = newReply.trim();
+  const duplicate = replies.includes(trimmedReply);
+  const canAdd = ready && !full && trimmedReply.length > 0 && !duplicate;
   const addReply = () => {
-    if (newReply.trim().length === 0 || full) return;
-    saveReplies([...replies, newReply]);
+    if (!canAdd) return;
+    saveReplies([...replies, trimmedReply]);
     setNewReply("");
   };
 
@@ -64,8 +67,14 @@ export function QuickRepliesSettingsSection() {
               />
             </View>
           ))}
-          <View className={cn("border-t border-border-subtle px-4 py-3", full && "opacity-45")}>
+          <View
+            className={cn(
+              "flex-row items-center gap-2 border-t border-border-subtle py-3 pl-4 pr-2",
+              full && "opacity-45",
+            )}
+          >
             <AppTextInput
+              className="min-w-0 flex-1"
               accessibilityLabel={gt`New quick reply`}
               value={newReply}
               onChangeText={setNewReply}
@@ -81,7 +90,18 @@ export function QuickRepliesSettingsSection() {
               submitBehavior="blurAndSubmit"
               onSubmitEditing={addReply}
             />
+            <IconButton
+              icon="plus"
+              accessibilityLabel={gt({ context: "verb, adds a quick reply" })`Add`}
+              disabled={!canAdd}
+              onPress={addReply}
+            />
           </View>
+          {duplicate && trimmedReply.length > 0 ? (
+            <Text textRole="footnote" className="px-4 pb-3 text-foreground-muted">
+              <T>That reply is already in the list.</T>
+            </Text>
+          ) : null}
           {customized ? (
             <View className="border-t border-border-subtle">
               <ListActionRow
